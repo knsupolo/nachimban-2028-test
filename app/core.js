@@ -302,7 +302,6 @@ async function renderSettings(root) {
             <div>
               <strong>${escapeHtml(t.name)}</strong><br />
               <span class="theme-swatch" style="background:${escapeHtml(t['--primary'])}"></span>
-              <span class="muted" style="font-size:0.78rem;">${escapeHtml(t['--radius'])}</span>
             </div>
           </button>`
           )

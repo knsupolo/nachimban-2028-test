@@ -8,9 +8,9 @@
 export const CONFIG = Object.freeze({
   APP_ID: '2028-nachimban',
   APP_NAME: '2028 내 입시 나침반',
-  APP_VERSION: '0.1.0',
+  APP_VERSION: '0.1.1',
   SCHEMA_VERSION: 1,
-  DATA_CACHE_NAME: 'dpa-data-v1',
+  DATA_CACHE_NAME: 'dpa-data-v2',
   AUTH_ENDPOINT: '', // 배포 시 Apps Script 웹앱 URL(/exec)을 입력
   AUTH_TTL_DAYS: 30,
   AUTH_MAX_FAILS: 5,
