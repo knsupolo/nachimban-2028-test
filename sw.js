@@ -2,10 +2,10 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v1)만 관리하며 학생 기록(localStorage / IndexedDB)과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v2)만 관리하며 학생 기록(localStorage / IndexedDB)과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  */
-const CACHE_NAME = 'dpa-data-v1';
+const CACHE_NAME = 'dpa-data-v2';
 
 const APP_SHELL = [
   './',
