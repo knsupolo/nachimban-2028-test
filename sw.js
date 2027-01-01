@@ -2,14 +2,14 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v12-ui2 / 검수판 dpa-test-data-v12-ui2)만 관리하며 학생 기록과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v13-ui3 / 검수판 dpa-test-data-v13-ui3)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  * - 권역별 입결(cutoffs/*.json)은 사용자가 탭을 열 때 지연 로딩·캐시
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
 const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
 const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
-const CACHE_NAME = `${CACHE_PREFIX}v12-ui2`;
+const CACHE_NAME = `${CACHE_PREFIX}v13-ui3`;
 
 const APP_SHELL = [
   './',
@@ -20,8 +20,8 @@ const APP_SHELL = [
   './icon-512.png',
   './favicon-48.png',
   './app/config.js?v=0.5.0',
-  './app/core.js?v=0.5.1-ui2',
-  './app/theme.css?v=0.5.1-ui2',
+  './app/core.js?v=0.5.1-ui3',
+  './app/theme.css?v=0.5.1-ui3',
   './app/theme.js?v=0.5.1-ui2',
   './app/character-menu.js?v=0.5.1-ui2',
   './app/pe-standards.js?v=0.5.1-ui2',
@@ -36,7 +36,7 @@ const APP_SHELL = [
   './app/features/cards.js?v=0.5.0',
   './app/features/majors.js?v=0.5.0',
   './app/features/cutoffs.js?v=0.5.0',
-  './app/features/interview.js?v=0.5.0',
+  './app/features/interview.js?v=0.5.1-ui3',
   './app/features/pe.js?v=0.5.0',
   './app/features/pe_exam.js?v=0.5.0',
   './data/meta.json',
