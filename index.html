@@ -26,9 +26,14 @@
         }
       })();
     </script>
+    <!-- 첫 페인트부터 인증 화면만 노출: 외부 CSS/JS가 늦더라도 잠금 유지 -->
+    <style>
+      .hidden { display: none !important; }
+      body.auth-locked > :not(#auth-overlay):not(script) { display: none !important; }
+    </style>
     <link rel="stylesheet" href="./app/theme.css?v=0.5.0" />
   </head>
-  <body>
+  <body class="auth-locked">
     <!-- 카톡/인앱 브라우저 외부 열기 안내 배너 -->
     <div id="inapp-banner" class="inapp-banner hidden" role="status">
       <div>
@@ -90,7 +95,7 @@
     </div>
 
     <!-- v0.4.2 테마별 풀스크린 비밀번호 표지 화면 -->
-    <section id="auth-overlay" class="auth-cover hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <section id="auth-overlay" class="auth-cover" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <div id="auth-decor" class="auth-decor" aria-hidden="true"></div>
       <div class="auth-inner">
         <div class="auth-hero">
@@ -102,7 +107,7 @@
         </div>
 
         <form id="auth-form" class="auth-card" novalidate>
-          <p id="auth-msg" class="auth-msg">6자리 숫자 비밀번호를 입력해 주세요.</p>
+          <p id="auth-msg" class="auth-msg">접근 확인 중이에요...</p>
 
           <!-- 트랙 오렌지용 둥근 화이트 입력칸 / 블루·나이트·소프트용 6칸 PIN UI -->
           <div class="auth-input-shell" id="auth-input-shell">
@@ -125,10 +130,11 @@
               autocomplete="off"
               placeholder="6자리 숫자 입력"
               required
+              disabled
             />
           </div>
 
-          <button id="auth-submit" class="auth-submit-btn" type="submit">입장하기</button>
+          <button id="auth-submit" class="auth-submit-btn" type="submit" disabled>입장하기</button>
         </form>
 
         <footer class="auth-footer">
@@ -153,6 +159,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./app/core.js?v=0.5.0"></script>
+    <script type="module" src="./app/core.js?v=0.5.0-lock1"></script>
   </body>
 </html>
