@@ -1,8 +1,9 @@
 /**
  * 2028 내 입시 나침반 — 내 성적 (내신 5등급·성취도 / 모의고사 9등급 / 수능최저 계산기 / 실기 탭 토글)
  */
-import { getStudentData, setStudentData } from '../storage.js?v=0.3.0';
-import { fiveToNine, judge, gradeAvg, formatRange, r2 } from '../convert.js?v=0.3.0';
+import { getStudentData, setStudentData } from '../storage.js?v=0.4.0';
+import { renderPeRecordsView } from './pe.js?v=0.4.0';
+import { fiveToNine, judge, gradeAvg, formatRange, r2 } from '../convert.js?v=0.4.0';
 
 export const SEMESTERS = ['1-1', '1-2', '2-1', '2-2', '3-1'];
 export const SUBJECT_GROUPS = ['국어', '수학', '영어', '사회', '과학', '기타'];
@@ -625,15 +626,8 @@ export function renderGradesView(root, ctx) {
       });
     });
   } else {
-    root.innerHTML = `
-      ${subTabsHtml}
-      <section class="card">
-        <div class="card-head">
-          <h3 class="card-title">체대 실기 기록</h3>
-        </div>
-        <p class="muted">실기 기록 입력·추이 그래프와 체대 바이블 상세는 3단계에서 연결할게요.</p>
-      </section>
-    `;
+    root.innerHTML = `${subTabsHtml}<div id="grades-pe-slot" class="list-stack"></div>`;
+    renderPeRecordsView(root.querySelector('#grades-pe-slot'), ctx);
   }
 
   root.querySelectorAll('[data-sub]').forEach((btn) => {
