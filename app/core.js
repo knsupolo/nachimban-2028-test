@@ -1,7 +1,7 @@
 /**
  * 2028 내 입시 나침반 — 2단계 코어 (라우팅 · 상태 · 공용 로더 · 설정 화면)
  */
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=0.2.2';
 import {
   getSettings,
   updateSettings,
@@ -11,18 +11,18 @@ import {
   importBackupObject,
   clearAllStudentData,
   getAudioStats
-} from './storage.js';
+} from './storage.js?v=0.2.2';
 import {
   applyTheme,
   applyFontSize,
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js';
-import { renderGradesView, getOverallAvg } from './features/grades.js';
-import { renderDictView } from './features/dict.js';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js';
+} from './theme.js?v=0.2.2';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.2.2';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.2.2';
+import { renderDictView } from './features/dict.js?v=0.2.2';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.2.2';
 
 const state = {
   route: 'home',
@@ -530,7 +530,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.2.2').catch(() => {});
   }
 }
 
