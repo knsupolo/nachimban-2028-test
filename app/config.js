@@ -12,12 +12,12 @@ const IS_TEST_ENV =
 export const CONFIG = Object.freeze({
   APP_ID: '2028-nachimban',
   APP_NAME: '2028 내 입시 나침반',
-  APP_VERSION: '0.2.2',
+  APP_VERSION: '0.3.0',
   SCHEMA_VERSION: 1,
   IS_TEST_ENV,
   KEY_PREFIX: IS_TEST_ENV ? 'dpa-test.' : 'dpa.',
   AUDIO_DB_NAME: IS_TEST_ENV ? 'dpa-test-audio' : 'dpa-audio',
-  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v4' : 'dpa-data-v4',
+  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v5' : 'dpa-data-v5',
   AUTH_ENDPOINT: '', // 배포 시 Apps Script 웹앱 URL(/exec)을 입력
   AUTH_TTL_DAYS: 30,
   AUTH_MAX_FAILS: 5,

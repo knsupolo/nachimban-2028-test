@@ -7,7 +7,7 @@
  * - 인증 상태: dpa.auth (ok, pwVersion, expires, failCount, lockUntil — 비밀번호 값 없음)
  * - 면접 녹음: IndexedDB 'dpa-audio' (백업 JSON에 포함하지 않음)
  */
-import { CONFIG } from './config.js?v=0.2.2';
+import { CONFIG } from './config.js?v=0.3.0';
 
 export const STUDENT_KEYS = Object.freeze({
   profile: `${CONFIG.KEY_PREFIX}student.profile`,

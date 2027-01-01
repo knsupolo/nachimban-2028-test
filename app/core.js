@@ -1,7 +1,9 @@
 /**
- * 2028 내 입시 나침반 — 2단계 코어 (라우팅 · 상태 · 공용 로더 · 설정 화면)
+ * 2028 내 입시 나침반 — 3단계 코어 (v0.3.0)
+ * - 1·2·3단계 기능(내 성적·사전·일정·전형 한눈에·자가 진단·6장 카드·계열/전공·권역별 입결) 통합 라우팅
+ * - v0.2.2 모든 개선 사항(테마 px 제거, 캐릭터명, 토스트 위치, 2단계 삭제 1초 지연, #settings 뒤로 가기) 유지
  */
-import { CONFIG } from './config.js?v=0.2.2';
+import { CONFIG } from './config.js?v=0.3.0';
 import {
   getSettings,
   updateSettings,
@@ -11,25 +13,35 @@ import {
   importBackupObject,
   clearAllStudentData,
   getAudioStats
-} from './storage.js?v=0.2.2';
+} from './storage.js?v=0.3.0';
 import {
   applyTheme,
   applyFontSize,
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.2.2';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.2.2';
-import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.2.2';
-import { renderDictView } from './features/dict.js?v=0.2.2';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.2.2';
+} from './theme.js?v=0.3.0';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.3.0';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.3.0';
+import { renderDictView } from './features/dict.js?v=0.3.0';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.3.0';
+import { renderGuideView } from './features/guide.js?v=0.3.0';
+import { renderQuizView } from './features/quiz.js?v=0.3.0';
+import { renderCardsView } from './features/cards.js?v=0.3.0';
+import { renderMajorsView } from './features/majors.js?v=0.3.0';
+import { renderCutoffsView } from './features/cutoffs.js?v=0.3.0';
 
 const state = {
   route: 'home',
+  exploreSub: 'guide',   // 'guide' | 'majors' | 'cutoffs' | 'pe'
+  practiceSub: 'quiz',   // 'quiz' | 'cards' | 'interview'
   conversion: null,
   judgeSettings: CONFIG.DEFAULT_JUDGE,
   termsData: null,
   scheduleData: null,
+  quizData: null,
+  subjectsData: null,
+  admissionsIndex: null,
   meta: null,
   deleteStep: 0
 };
@@ -84,7 +96,14 @@ function getFeatureCtx() {
     conversion: state.conversion,
     judgeSettings: state.judgeSettings,
     termsData: state.termsData,
-    scheduleData: state.scheduleData
+    scheduleData: state.scheduleData,
+    quizData: state.quizData,
+    subjectsData: state.subjectsData,
+    admissionsIndex: state.admissionsIndex,
+    onGoCutoffs: () => {
+      state.exploreSub = 'cutoffs';
+      navigate('explore');
+    }
   };
 }
 
@@ -123,7 +142,7 @@ async function renderCurrentRoute() {
       renderGradesView(root, getFeatureCtx());
       break;
     case 'explore':
-      renderExplore(root);
+      await renderExplore(root);
       break;
     case 'practice':
       renderPractice(root);
@@ -164,7 +183,7 @@ async function renderHome(root) {
     </section>
 
     <section class="mascot-row" aria-label="캐릭터 안내">
-      <img src="${escapeHtml(theme.characterPath)}" alt="${escapeHtml(theme.name)} 캐릭터" />
+      <img src="${escapeHtml(theme.characterPath)}" alt="${escapeHtml(theme.characterName)} 캐릭터" />
       <div>
         <span class="mascot-name">${escapeHtml(theme.characterName)}</span>
         <p class="mascot-speech">${escapeHtml(theme.greeting)}</p>
@@ -205,7 +224,7 @@ async function renderHome(root) {
       <p class="muted">${overall.value != null ? '상세 내신·모의고사·수능최저 계산을 바로 열어 볼 수 있어요.' : '평균등급 하나만 넣어도 환산 범위와 판정을 체험할 수 있어요.'}</p>
       <div class="btn-row">
         <button class="btn btn-primary" type="button" data-go="grades">내 성적 열기</button>
-        <button class="btn" type="button" data-go="dict">대입 사전</button>
+        <button class="btn" type="button" data-go="practice">수시 6장 · 진단</button>
       </div>
       <div class="card-foot">
         체대 준비 모드: ${profile.isPe ? '켜짐 (실기 탭 표시)' : '꺼짐 (설정에서 켤 수 있어요)'}
@@ -218,28 +237,77 @@ async function renderHome(root) {
   });
 }
 
-function renderExplore(root) {
-  root.innerHTML = `
-    <div class="notice-bar">2028 전형 한눈에 · 계열/전공 · 대학별 입결 · 체대 바이블 자리</div>
-    <section class="card">
-      <div class="card-head">
-        <h3 class="card-title">탐색 기능 준비 중</h3>
-      </div>
-      <p class="muted">다음 업데이트에서 전형 한눈에, 계열·전공 권장과목, 대학별 입결, 체대 입시 안내를 연결할게요.</p>
-    </section>
+async function renderExplore(root) {
+  const tabsHtml = `
+    <div class="chip-row" role="tablist" aria-label="탐색 메뉴">
+      <button class="chip-btn ${state.exploreSub === 'guide' ? 'active' : ''}" type="button" data-ex="guide">전형 한눈에</button>
+      <button class="chip-btn ${state.exploreSub === 'majors' ? 'active' : ''}" type="button" data-ex="majors">계열·전공</button>
+      <button class="chip-btn ${state.exploreSub === 'cutoffs' ? 'active' : ''}" type="button" data-ex="cutoffs">대학별 입결</button>
+      <button class="chip-btn ${state.exploreSub === 'pe' ? 'active' : ''}" type="button" data-ex="pe">체대 바이블</button>
+    </div>
   `;
+
+  root.innerHTML = `${tabsHtml}<div id="explore-body" class="list-stack"></div>`;
+  root.querySelectorAll('[data-ex]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.exploreSub = btn.dataset.ex;
+      renderExplore(root);
+    });
+  });
+
+  const body = root.querySelector('#explore-body');
+  const ctx = getFeatureCtx();
+  if (state.exploreSub === 'guide') {
+    renderGuideView(body, ctx);
+  } else if (state.exploreSub === 'majors') {
+    renderMajorsView(body, ctx);
+  } else if (state.exploreSub === 'cutoffs') {
+    await renderCutoffsView(body, ctx);
+  } else {
+    body.innerHTML = `
+      <section class="card">
+        <div class="card-head">
+          <h3 class="card-title">체대 입시 바이블 준비 중</h3>
+        </div>
+        <p class="muted">다음 업데이트에서 전국 체육 계열 실기 전형 비교표와 종목별 준비 가이드를 연결할게요.</p>
+      </section>
+    `;
+  }
 }
 
 function renderPractice(root) {
-  root.innerHTML = `
-    <div class="notice-bar">전형 자가 진단 · 수시 6장 카드 · 면접 연습 자리</div>
-    <section class="card">
-      <div class="card-head">
-        <h3 class="card-title">연습 기능 준비 중</h3>
-      </div>
-      <p class="muted">면접 녹음은 이 휴대폰 안 녹음 보관함에만 저장되고, 백업 파일에는 담기지 않아요.</p>
-    </section>
+  const tabsHtml = `
+    <div class="chip-row" role="tablist" aria-label="연습 메뉴">
+      <button class="chip-btn ${state.practiceSub === 'quiz' ? 'active' : ''}" type="button" data-pr="quiz">자가 진단</button>
+      <button class="chip-btn ${state.practiceSub === 'cards' ? 'active' : ''}" type="button" data-pr="cards">수시 6장 카드</button>
+      <button class="chip-btn ${state.practiceSub === 'interview' ? 'active' : ''}" type="button" data-pr="interview">면접 연습</button>
+    </div>
   `;
+
+  root.innerHTML = `${tabsHtml}<div id="practice-body" class="list-stack"></div>`;
+  root.querySelectorAll('[data-pr]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.practiceSub = btn.dataset.pr;
+      renderPractice(root);
+    });
+  });
+
+  const body = root.querySelector('#practice-body');
+  const ctx = getFeatureCtx();
+  if (state.practiceSub === 'quiz') {
+    renderQuizView(body, ctx);
+  } else if (state.practiceSub === 'cards') {
+    renderCardsView(body, ctx);
+  } else {
+    body.innerHTML = `
+      <section class="card">
+        <div class="card-head">
+          <h3 class="card-title">면접 연습 준비 중</h3>
+        </div>
+        <p class="muted">면접 녹음은 이 휴대폰 안 녹음 보관함에만 저장되고, 백업 파일에는 담기지 않아요.</p>
+      </section>
+    `;
+  }
 }
 
 async function renderSettings(root) {
@@ -249,7 +317,7 @@ async function renderSettings(root) {
   const audio = await getAudioStats();
   const metaText = state.meta
     ? `앱 버전 ${state.meta.appVersion} · 안내 정보 기준일 ${state.meta.updated}`
-    : `앱 v${CONFIG.APP_VERSION}`;
+    : `앱 버전 ${CONFIG.APP_VERSION}`;
 
   root.innerHTML = `
     <section class="card">
@@ -267,7 +335,7 @@ async function renderSettings(root) {
             data-theme-id="${escapeHtml(t.id)}"
             aria-pressed="${settings.theme === t.id ? 'true' : 'false'}"
           >
-            <img src="${escapeHtml(t.characterPath)}" alt="${escapeHtml(t.name)} 캐릭터" />
+            <img src="${escapeHtml(t.characterPath)}" alt="${escapeHtml(t.characterName)} 캐릭터" />
             <div>
               <strong>${escapeHtml(t.name)}</strong><br />
               <span class="theme-swatch" style="background:${escapeHtml(t['--primary'])}"></span>
@@ -485,17 +553,23 @@ async function init() {
   await applyTheme(settings.theme, false);
 
   try {
-    const [conv, jset, terms, schedule, meta] = await Promise.all([
+    const [conv, jset, terms, schedule, quiz, subjects, admIndex, meta] = await Promise.all([
       loadJsonData('conversion.json'),
       loadJsonData('settings.json'),
       loadJsonData('terms.json'),
       loadJsonData('schedule.json'),
+      loadJsonData('quiz.json'),
+      loadJsonData('subjects.json'),
+      loadJsonData('admissions/index.json'),
       loadJsonData('meta.json')
     ]);
     state.conversion = conv;
     state.judgeSettings = jset;
     state.termsData = terms;
     state.scheduleData = schedule;
+    state.quizData = quiz;
+    state.subjectsData = subjects;
+    state.admissionsIndex = admIndex;
     state.meta = meta;
   } catch {
     // 오프라인/초기 로드 실패 시 기본값 유지
@@ -530,7 +604,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.2.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.3.0').catch(() => {});
   }
 }
 
