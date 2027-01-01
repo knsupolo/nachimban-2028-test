@@ -2,10 +2,13 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v2)만 관리하며 학생 기록(localStorage / IndexedDB)과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v3 / 검수판 dpa-test-data-v3)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  */
-const CACHE_NAME = 'dpa-data-v2';
+const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
+const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
+const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
+const CACHE_NAME = `${CACHE_PREFIX}v3`;
 
 const APP_SHELL = [
   './',
@@ -18,10 +21,15 @@ const APP_SHELL = [
   './app/storage.js',
   './app/auth.js',
   './app/convert.js',
+  './app/features/grades.js',
+  './app/features/dict.js',
+  './app/features/schedule.js',
   './data/meta.json',
   './data/themes.json',
   './data/conversion.json',
   './data/settings.json',
+  './data/terms.json',
+  './data/schedule.json',
   './assets/characters/stopi.svg',
   './assets/characters/nachimi.svg',
   './assets/characters/byeori.svg',
@@ -41,7 +49,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('dpa-data-') && k !== CACHE_NAME)
+            .filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
             .map((k) => caches.delete(k))
         )
       )

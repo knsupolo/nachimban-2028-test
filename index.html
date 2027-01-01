@@ -10,7 +10,8 @@
       // FOUC 방지: 첫 렌더링 전에 저장된 테마·글자 크기를 즉시 적용
       (function () {
         try {
-          var raw = localStorage.getItem('dpa.settings');
+          var prefix = /-test(\/|$)/.test(location.pathname || '') ? 'dpa-test.' : 'dpa.';
+          var raw = localStorage.getItem(prefix + 'settings');
           var s = raw ? JSON.parse(raw) : {};
           var allowed = ['track', 'blue', 'night', 'soft'];
           var t = allowed.indexOf(s.theme) >= 0 ? s.theme : 'track';
@@ -104,7 +105,7 @@
       <div class="modal">
         <h2 id="delete-title">1단계 확인</h2>
         <p id="delete-body" class="muted"></p>
-        <div class="btn-row">
+        <div class="delete-btn-row">
           <button id="delete-cancel-btn" class="btn" type="button">취소</button>
           <button id="delete-confirm-btn" class="btn btn-primary" type="button">다음 확인으로</button>
         </div>
