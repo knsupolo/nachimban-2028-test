@@ -3,7 +3,7 @@
  * - 1·2·3단계 기능(내 성적·사전·일정·전형 한눈에·자가 진단·6장 카드·계열/전공·권역별 입결) 통합 라우팅
  * - v0.2.2 모든 개선 사항(테마 px 제거, 캐릭터명, 토스트 위치, 2단계 삭제 1초 지연, #settings 뒤로 가기) 유지
  */
-import { CONFIG } from './config.js?v=0.4.0';
+import { CONFIG } from './config.js?v=0.4.1';
 import {
   getSettings,
   updateSettings,
@@ -13,25 +13,25 @@ import {
   importBackupObject,
   clearAllStudentData,
   getAudioStats
-} from './storage.js?v=0.4.0';
+} from './storage.js?v=0.4.1';
 import {
   applyTheme,
   applyFontSize,
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.4.0';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.4.0';
-import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.4.0';
-import { renderDictView } from './features/dict.js?v=0.4.0';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.4.0';
-import { renderGuideView } from './features/guide.js?v=0.4.0';
-import { renderQuizView } from './features/quiz.js?v=0.4.0';
-import { renderCardsView } from './features/cards.js?v=0.4.0';
-import { renderMajorsView } from './features/majors.js?v=0.4.0';
-import { renderCutoffsView } from './features/cutoffs.js?v=0.4.0';
-import { renderInterviewView } from './features/interview.js?v=0.4.0';
-import { renderPeView } from './features/pe.js?v=0.4.0';
+} from './theme.js?v=0.4.1';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.4.1';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.4.1';
+import { renderDictView } from './features/dict.js?v=0.4.1';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.4.1';
+import { renderGuideView } from './features/guide.js?v=0.4.1';
+import { renderQuizView } from './features/quiz.js?v=0.4.1';
+import { renderCardsView } from './features/cards.js?v=0.4.1';
+import { renderMajorsView } from './features/majors.js?v=0.4.1';
+import { renderCutoffsView } from './features/cutoffs.js?v=0.4.1';
+import { renderInterviewView } from './features/interview.js?v=0.4.1';
+import { renderPeView } from './features/pe.js?v=0.4.1';
 
 const state = {
   route: 'home',
@@ -600,7 +600,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.4.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.4.1').catch(() => {});
   }
 }
 

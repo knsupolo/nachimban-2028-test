@@ -8,8 +8,8 @@
  * - 오프라인이면 30일 이내 통과 상태일 때 그대로 진입 가능합니다.
  * - 온라인이면 doGet 의 pwVersion 을 확인하고, 불일치/만료 시 즉시 재입력을 요구합니다.
  */
-import { CONFIG } from './config.js?v=0.4.0';
-import { getAuthState, setAuthState, clearAuthPass } from './storage.js?v=0.4.0';
+import { CONFIG } from './config.js?v=0.4.1';
+import { getAuthState, setAuthState, clearAuthPass } from './storage.js?v=0.4.1';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
