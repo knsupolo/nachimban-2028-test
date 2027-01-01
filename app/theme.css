@@ -1585,3 +1585,66 @@ body.auth-locked .inapp-banner {
 .pe-standard-table tbody tr:first-child {background:var(--soft);font-weight:800;}
 .pe-standard-source {display:inline-block;min-height:44px;color:var(--primary-text);text-decoration:underline;padding:9px 0;overflow-wrap:anywhere;}
 .pe-standard-note{margin:0;font-size:.78rem;}
+
+/* Approved secondary-page design: compact graphic identity, differentiated layouts,
+   native form inputs and route buttons kept in place. */
+[data-theme^="char-"] .character-page-banner { position:relative; overflow:hidden; min-height:100px; gap:10px; }
+.character-page-banner>div {flex:1;min-width:0;position:relative;z-index:1;}
+.character-page-banner .page-nachimi {width:62px;height:70px;object-fit:contain;flex:0 0 62px;}
+[data-theme="char-a"] .character-page-banner .character-page-art {order:2;width:57px;flex-basis:57px;}
+[data-theme="char-a"] .character-page-banner .page-nachimi {display:none;}
+[data-theme="char-b"] .character-page-banner .character-page-art {width:53px;flex-basis:53px;}
+[data-theme="char-b"] .character-page-banner {border-radius:21px;}
+[data-theme="char-c"] .character-page-banner {border-radius:19px 19px 26px 12px;}
+[data-theme="char-c"] .character-page-banner h2 {color:#fff;}
+[data-theme="char-d"] .character-page-banner {background:radial-gradient(ellipse at 38% 30%,#ead7fb,#f9e9f6 80%); border-radius:25px;}
+[data-theme="char-d"] .character-page-banner .page-nachimi {display:none;}
+[data-theme="char-d"] .character-page-art {filter:drop-shadow(2px 2px 2px #9d77b440) drop-shadow(0 0 2px white);}
+[data-theme^="char-"] .card[data-page-art]>.card-title,
+[data-theme^="char-"] .card[data-page-art]>.card-head {padding:8px 9px;border-radius:12px;}
+[data-theme="char-a"] .card[data-page-art] {background:#f5faff;}
+[data-theme="char-a"] .card[data-page-art]>.card-title,[data-theme="char-a"] .card[data-page-art]>.card-head {background:#deefff;}
+[data-theme="char-b"] .card[data-page-art] {background:#fff8ee;}
+[data-theme="char-b"] .card[data-page-art]>.card-title,[data-theme="char-b"] .card[data-page-art]>.card-head {background:#ffe9d0;}
+[data-theme="char-c"] .card[data-page-art] {background:#e4f8ef;border-color:#c0ead9;}
+[data-theme="char-c"] .card[data-page-art]>.card-title,[data-theme="char-c"] .card[data-page-art]>.card-head {background:#cdeee0;}
+[data-theme="char-d"] .card[data-page-art] {--section-tint:#f0e3fb;background:var(--section-tint);border-color:transparent;}
+[data-theme="char-d"] .card[data-page-art="grades"],[data-theme="char-d"] .card[data-page-art="download"] {--section-tint:#fce9de;}
+[data-theme="char-d"] .card[data-page-art="cutoffs"],[data-theme="char-d"] .card[data-page-art="pe"],[data-theme="char-d"] .card[data-page-art="exam"] {--section-tint:#e0f3e6;}
+[data-theme="char-d"] .card[data-page-art="guide"],[data-theme="char-d"] .card[data-page-art="schedule"] {--section-tint:#fff0d7;}
+[data-theme="char-d"] .card[data-page-art="interview"] {--section-tint:#fbe4ed;}
+[data-theme="char-d"] .card[data-page-art="dict"],[data-theme="char-d"] .card[data-page-art="settings"] {--section-tint:#e4ecfb;}
+[data-theme^="char-"] .chip-row[aria-label="탐색 메뉴"],
+[data-theme^="char-"] .chip-row[aria-label="연습 메뉴"] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+[data-theme^="char-"] .chip-row[aria-label="연습 메뉴"] {grid-template-columns:repeat(3,minmax(0,1fr));}
+[data-theme^="char-"] :is(button[data-ex],button[data-pr]) {min-width:0;min-height:78px;flex-direction:column;gap:3px;border-radius:15px;padding:6px 4px;text-align:center;}
+[data-theme^="char-"] :is(button[data-ex],button[data-pr])>.page-illustration {width:47px;height:43px;flex-basis:43px;margin:0;}
+[data-theme="char-a"] :is(button[data-ex],button[data-pr]):not(.active) {background:#fff;}
+[data-theme="char-b"] :is(button[data-ex],button[data-pr]):not(.active) {background:#ffebd6;}
+[data-theme="char-b"] button[data-ex] {min-height:92px;}
+[data-theme="char-c"] .chip-row[aria-label="탐색 메뉴"] {grid-template-columns:repeat(4,minmax(0,1fr));}
+[data-theme="char-c"] :is(button[data-ex],button[data-pr]):not(.active) {background:#cef0e1;}
+[data-theme="char-d"] .chip-row[aria-label="탐색 메뉴"] {grid-template-columns:repeat(4,minmax(0,1fr));}
+[data-theme="char-d"] :is(button[data-ex],button[data-pr]):not(.active) {background:#f3e6fd;border-color:transparent;}
+[data-theme="char-d"] button[data-ex="guide"]:not(.active),[data-theme="char-d"] button[data-pr="cards"]:not(.active) {background:#fff0d7;}
+[data-theme="char-d"] button[data-ex="pe"]:not(.active),[data-theme="char-d"] button[data-pr="quiz"]:not(.active) {background:#ddf3e5;}
+[data-theme="char-d"] button[data-pr="interview"]:not(.active) {background:#fbe1eb;}
+[data-theme^="char-"] .pe-standard-detail summary {gap:7px;}
+[data-theme^="char-"] .pe-standard-detail summary>.page-illustration {width:46px;height:45px;flex-basis:46px;margin:0;}
+[data-theme^="char-"] .pe-standard-detail summary>.pe-standard-name {flex:1;}
+[data-theme="char-a"] .pe-standard-detail summary {background:#e4f2ff;}
+[data-theme="char-b"] .pe-standard-detail summary {background:#ffecd6;}
+[data-theme="char-c"] .pe-standard-detail summary {background:#d6f1e4;}
+[data-theme="char-d"] .pe-standard-detail summary {background:#f0dffb;}
+[data-theme="char-d"] .pe-standard-detail summary[data-page-art="jump"] {background:#dff3e6;}
+[data-theme="char-d"] .pe-standard-detail summary[data-page-art="ball"] {background:#fbe8d9;}
+[data-theme="char-d"] .pe-standard-detail summary[data-page-art="run"] {background:#e4edfb;}
+[data-theme="char-d"] .pe-standard-detail summary[data-page-art="situp"] {background:#fff0d5;}
+[data-theme="char-d"] .pe-standard-detail summary[data-page-art="basket"] {background:#fbe2eb;}
+@media(max-width:360px){
+ [data-theme^="char-"] .character-page-banner {min-height:85px;gap:6px;}
+ .character-page-banner .page-nachimi {width:42px;height:51px;flex-basis:42px;}
+ [data-theme^="char-"] :is(button[data-ex],button[data-pr]) {font-size:.72rem;padding:5px 2px;min-height:68px;}
+ [data-theme^="char-"] :is(button[data-ex],button[data-pr])>.page-illustration {width:35px;height:34px;flex-basis:34px;}
+ [data-theme^="char-"] .pe-standard-detail summary>.page-illustration {width:31px;height:31px;flex-basis:31px;}
+}

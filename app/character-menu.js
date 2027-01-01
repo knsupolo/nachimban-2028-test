@@ -58,6 +58,11 @@ Object.assign(icons,{
  search:shadeIcon('<circle cx="30" cy="26" r="19" fill="#dbe9fc"/><circle cx="30" cy="26" r="13" fill="#fff"/><path d="m44 41 19 18" stroke="#567dc7" stroke-width="9"/>'),
  download:shadeIcon('<path d="M15 40v15h42V40" fill="#b9d4fb"/><path d="M36 9v31m-12-12 12 12 12-12" stroke="#4268be" stroke-width="6" fill="none"/>'),
  font:shadeIcon('<rect x="10" y="10" width="52" height="44" rx="6" fill="#fae5c9"/><path d="m20 43 11-25 11 25m-18-8h14M44 43h11M49.5 28v15" fill="none" stroke="#805a9f" stroke-width="3"/>'),
+ jump:shadeIcon('<circle cx="45" cy="12" r="7" fill="#f9caac"/><path d="M43 20 34 34l-13 8-12-4m25-4 10 8 17-1M43 21l-14 3-11-8m26 7 10 4 8-6" fill="none" stroke="#2851a1" stroke-width="6"/><path d="M8 54h56" stroke="#efb85a" stroke-width="5"/><path d="M15 48v10m12-7v7m12-7v7m12-7v7" stroke="#fff"/>'),
+ ball:shadeIcon('<circle cx="34" cy="14" r="7" fill="#f8c9aa"/><path d="M30 23q-10 10-9 25l-6 12m12-13 14 13M30 24l12-6 10 2M31 27l13 3 10-10" fill="none" stroke="#3265c4" stroke-width="6"/><circle cx="57" cy="14" r="11" fill="#a981df"/><path d="M50 7q9 3 12 12" stroke="#dbcaf9" fill="none"/>'),
+ run:shadeIcon('<circle cx="44" cy="12" r="7" fill="#f8c9aa"/><path d="m40 22-10 14 13 8-8 14m-5-22-11 10-13 1M39 23l11 8 10-6m-22-1-13 1-10 10" fill="none" stroke="#2d60b7" stroke-width="6"/><path d="M5 27h10M5 33h7" stroke="#5eadec" stroke-width="3"/><path d="m62 42-8 17h15z" fill="#f4b65b"/>'),
+ situp:shadeIcon('<path d="M7 55h58" stroke="#6ca8ed" stroke-width="6"/><circle cx="29" cy="19" r="7" fill="#f8c9aa"/><path d="M28 28 39 43l11-16 11 24M28 28l9 8-2 7M39 43l-17 5-13-1" stroke="#3469c7" stroke-width="6" fill="none"/><path d="M37 14q12 5 9 14" fill="none" stroke="#f2b35d" stroke-width="3"/>'),
+ basket:shadeIcon('<circle cx="23" cy="22" r="7" fill="#f8c9aa"/><path d="m23 31-1 15-11 13m11-13 13 13m-10-26 12-12 6-10" stroke="#3265c4" stroke-width="6" fill="none"/><circle cx="46" cy="9" r="8" fill="#f5a954"/><path d="m40 4 12 11m-12 0 12-11" fill="none" stroke="#a95b35" stroke-width="1.5"/><path d="M52 17h15v20H52z" fill="#e7f2ff"/><path d="M50 33h17m-15 0 4 12h7l4-12m-4-16v42" fill="none" stroke="#d97b5d" stroke-width="3"/>'),
  star:shadeIcon('<path d="m36 4 9 18 20 3-15 14 4 21-18-10-18 10 4-21L7 25l20-3z" fill="#ffd276"/>')
 });
 const ROUTES={
@@ -79,7 +84,12 @@ const SUB_ICONS={
  'data-go':{home:'home',grades:'grades',explore:'guide',practice:'cards',dict:'dict',settings:'settings',schedule:'schedule'}
 };
 export function headingIcon(title, route, sub=''){
- if(/실기|배점|체대|메디신볼|달리기|멀리뛰기|농구|윗몸/.test(title))return 'pe';
+ if(/멀리뛰기/.test(title))return 'jump';
+ if(/메디신볼/.test(title))return 'ball';
+ if(/왕복달리기|왕복 달리기/.test(title))return 'run';
+ if(/윗몸/.test(title))return 'situp';
+ if(/농구|레이업/.test(title))return 'basket';
+ if(/실기|배점|체대/.test(title))return 'pe';
  if(/임용|공고 현황/.test(title))return 'exam';
  if(/백업|복원|내보내기|가져오기/.test(title))return 'download';
  if(/글자|화면|테마|프로필/.test(title))return 'settings';
@@ -97,6 +107,7 @@ export function headingIcon(title, route, sub=''){
 }
 const addIcon=(node,key)=>{
  if(!node||!icons[key]||node.querySelector(':scope > .page-illustration'))return;
+ node.dataset.pageArt=key;
  node.insertAdjacentHTML('afterbegin',`<span class="page-illustration" aria-hidden="true">${icons[key]}</span>`);
 };
 const originals=new WeakMap();
@@ -126,20 +137,30 @@ export function installStudentPageEnhancements(root,getView){
   applyTabArt(character);
   if(!character){
     root.querySelectorAll('.page-illustration,.character-page-banner').forEach(el=>el.remove());
+    root.querySelectorAll('[data-page-art]').forEach(el=>delete el.dataset.pageArt);
     return;
   }
   let banner=root.querySelector(':scope > .character-page-banner');
   if(route==='home'){if(banner)banner.remove();}
   else {
    const info=ROUTES[route]||ROUTES.explore;
+   const pageKey=route==='explore'&&sub==='pe'?'pe':route;
+   const pageInfo=pageKey==='pe'?['체대 바이블','대학별 전형과 실기 종목을 확인해요.','pe']:info;
    // Compact page identity; does not shift the first action below a large hero.
-   if(!banner||banner.dataset.pageRoute!==route){
+   if(!banner||banner.dataset.pageRoute!==route||banner.dataset.pageKey!==pageKey){
     if(banner)banner.remove();
-    root.insertAdjacentHTML('afterbegin',`<header class="character-page-banner" data-page-route="${route}"><span class="character-page-art">${icons[info[2]]}</span><div><h2>${info[0]}</h2><p>${info[1]}</p></div></header>`);
+    root.insertAdjacentHTML('afterbegin',`<header class="character-page-banner" data-page-route="${route}" data-page-key="${pageKey}"><span class="character-page-art">${icons[pageInfo[2]]}</span><div><h2>${pageInfo[0]}</h2><p>${pageInfo[1]}</p></div><img class="page-nachimi" src="./assets/characters/nachimi.svg" alt="" aria-hidden="true"/></header>`);
    }
   }
   for(const node of root.querySelectorAll('.card-title,.inline-related-title')){
-   addIcon(node,headingIcon(node.textContent,route,sub));
+   const key=headingIcon(node.textContent,route,sub);
+   addIcon(node,key);
+   const card=node.closest('.card');
+   if(card&&!card.dataset.pageArt)card.dataset.pageArt=key;
+  }
+  for(const node of root.querySelectorAll('.pe-standard-detail summary')){
+   const key=headingIcon(node.querySelector('.pe-standard-name')?.textContent||'',route,sub);
+   addIcon(node,key);
   }
   for(const [attr,values] of Object.entries(SUB_ICONS)){
    for(const node of root.querySelectorAll(`button[${attr}]`)){
