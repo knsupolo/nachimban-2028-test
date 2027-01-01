@@ -1,8 +1,8 @@
 {
   "app": "2028-nachimban",
-  "appVersion": "0.1.1",
+  "appVersion": "0.2.0",
   "schemaVersion": 1,
-  "dataVersion": 1,
+  "dataVersion": 2,
   "pwVersion": 1,
   "updated": "2027-01-01",
   "files": {
@@ -20,6 +20,16 @@
       "version": 1,
       "updated": "2027-01-01",
       "sourceDate": "2026-12-31 확정"
+    },
+    "terms.json": {
+      "version": 1,
+      "updated": "2027-01-01",
+      "sourceDate": "대입 사전 v1.1 기반"
+    },
+    "schedule.json": {
+      "version": 1,
+      "updated": "2027-01-01",
+      "sourceDate": "대교협 2025.8.28."
     }
   }
 }
