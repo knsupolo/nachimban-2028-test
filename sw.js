@@ -2,36 +2,37 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v8 / 검수판 dpa-test-data-v8)만 관리하며 학생 기록과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v10 / 검수판 dpa-test-data-v10)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  * - 권역별 입결(cutoffs/*.json)은 사용자가 탭을 열 때 지연 로딩·캐시
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
 const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
 const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
-const CACHE_NAME = `${CACHE_PREFIX}v8`;
+const CACHE_NAME = `${CACHE_PREFIX}v10`;
 
 const APP_SHELL = [
   './',
   './index.html',
-  './manifest.json?v=0.4.2',
-  './app/config.js?v=0.4.2',
-  './app/core.js?v=0.4.2',
-  './app/theme.css?v=0.4.2',
-  './app/theme.js?v=0.4.2',
-  './app/storage.js?v=0.4.2',
-  './app/auth.js?v=0.4.2',
-  './app/convert.js?v=0.4.2',
-  './app/features/grades.js?v=0.4.2',
-  './app/features/dict.js?v=0.4.2',
-  './app/features/schedule.js?v=0.4.2',
-  './app/features/guide.js?v=0.4.2',
-  './app/features/quiz.js?v=0.4.2',
-  './app/features/cards.js?v=0.4.2',
-  './app/features/majors.js?v=0.4.2',
-  './app/features/cutoffs.js?v=0.4.2',
-  './app/features/interview.js?v=0.4.2',
-  './app/features/pe.js?v=0.4.2',
+  './manifest.json?v=0.5.0',
+  './app/config.js?v=0.5.0',
+  './app/core.js?v=0.5.0',
+  './app/theme.css?v=0.5.0',
+  './app/theme.js?v=0.5.0',
+  './app/storage.js?v=0.5.0',
+  './app/auth.js?v=0.5.0',
+  './app/convert.js?v=0.5.0',
+  './app/features/grades.js?v=0.5.0',
+  './app/features/dict.js?v=0.5.0',
+  './app/features/schedule.js?v=0.5.0',
+  './app/features/guide.js?v=0.5.0',
+  './app/features/quiz.js?v=0.5.0',
+  './app/features/cards.js?v=0.5.0',
+  './app/features/majors.js?v=0.5.0',
+  './app/features/cutoffs.js?v=0.5.0',
+  './app/features/interview.js?v=0.5.0',
+  './app/features/pe.js?v=0.5.0',
+  './app/features/pe_exam.js?v=0.5.0',
   './data/meta.json',
   './data/themes.json',
   './data/conversion.json',
@@ -42,6 +43,7 @@ const APP_SHELL = [
   './data/subjects.json',
   './data/interview.json',
   './data/pe.json',
+  './data/pe_exam.json',
   './data/admissions/index.json',
   './assets/characters/stopi.svg',
   './assets/characters/nachimi.svg',
