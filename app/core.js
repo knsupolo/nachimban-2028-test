@@ -3,7 +3,7 @@
  * - 1·2·3단계 기능(내 성적·사전·일정·전형 한눈에·자가 진단·6장 카드·계열/전공·권역별 입결) 통합 라우팅
  * - v0.2.2 모든 개선 사항(테마 px 제거, 캐릭터명, 토스트 위치, 2단계 삭제 1초 지연, #settings 뒤로 가기) 유지
  */
-import { CONFIG } from './config.js?v=0.4.1';
+import { CONFIG } from './config.js?v=0.4.2';
 import {
   getSettings,
   updateSettings,
@@ -13,25 +13,25 @@ import {
   importBackupObject,
   clearAllStudentData,
   getAudioStats
-} from './storage.js?v=0.4.1';
+} from './storage.js?v=0.4.2';
 import {
   applyTheme,
   applyFontSize,
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.4.1';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.4.1';
-import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.4.1';
-import { renderDictView } from './features/dict.js?v=0.4.1';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.4.1';
-import { renderGuideView } from './features/guide.js?v=0.4.1';
-import { renderQuizView } from './features/quiz.js?v=0.4.1';
-import { renderCardsView } from './features/cards.js?v=0.4.1';
-import { renderMajorsView } from './features/majors.js?v=0.4.1';
-import { renderCutoffsView } from './features/cutoffs.js?v=0.4.1';
-import { renderInterviewView } from './features/interview.js?v=0.4.1';
-import { renderPeView } from './features/pe.js?v=0.4.1';
+} from './theme.js?v=0.4.2';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.4.2';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.4.2';
+import { renderDictView } from './features/dict.js?v=0.4.2';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.4.2';
+import { renderGuideView } from './features/guide.js?v=0.4.2';
+import { renderQuizView } from './features/quiz.js?v=0.4.2';
+import { renderCardsView } from './features/cards.js?v=0.4.2';
+import { renderMajorsView } from './features/majors.js?v=0.4.2';
+import { renderCutoffsView } from './features/cutoffs.js?v=0.4.2';
+import { renderInterviewView } from './features/interview.js?v=0.4.2';
+import { renderPeView } from './features/pe.js?v=0.4.2';
 
 const state = {
   route: 'home',
@@ -386,6 +386,7 @@ async function renderSettings(root) {
     btn.addEventListener('click', async () => {
       const nextTheme = btn.dataset.themeId;
       await applyTheme(nextTheme, true);
+      syncAuthCoverTheme(nextTheme);
       showToast('테마를 바꿨어요. 내 기록은 그대로예요.');
       await renderSettings(root);
     });
@@ -428,6 +429,50 @@ async function renderSettings(root) {
   });
 
   root.querySelector('#btn-delete-all').addEventListener('click', () => openDeleteModal());
+}
+
+
+/* ---------------- v0.4.2 테마별 풀스크린 비밀번호 표지 ---------------- */
+
+const AUTH_DECOR_SVG = {
+  track: '',
+  blue: `<svg viewBox="0 0 360 360" width="100%" height="50%" preserveAspectRatio="xMidYMin slice" style="opacity:0.18"><circle cx="180" cy="140" r="110" fill="none" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="180" cy="140" r="76" fill="none" stroke="#FFFFFF" stroke-width="1" stroke-dasharray="6 6"/><line x1="180" y1="12" x2="180" y2="268" stroke="#FFFFFF" stroke-width="1"/><line x1="52" y1="140" x2="308" y2="140" stroke="#FFFFFF" stroke-width="1"/></svg>`,
+  night: `<svg viewBox="0 0 360 640" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" style="opacity:0.35"><ellipse cx="180" cy="190" rx="150" ry="62" fill="none" stroke="#5EEAD4" stroke-width="1" stroke-dasharray="4 6"/><circle cx="62" cy="96" r="2" fill="#FDE68A"/><circle cx="304" cy="130" r="2.5" fill="#5EEAD4"/><circle cx="88" cy="280" r="1.8" fill="#FFFFFF"/><circle cx="288" cy="340" r="2" fill="#FDE68A"/><circle cx="52" cy="480" r="2" fill="#5EEAD4"/><circle cx="312" cy="520" r="1.8" fill="#FFFFFF"/></svg>`,
+  soft: `<svg viewBox="0 0 360 280" width="100%" height="260" preserveAspectRatio="none" style="position:absolute;top:0;left:0;"><path d="M0,0 L360,0 L360,196 Q270,248 180,210 Q90,172 0,224 Z" fill="#FFE4D6"/></svg>`
+};
+
+const AUTH_CHAR_MAP = {
+  track: './assets/characters/stopi.svg',
+  blue: './assets/characters/nachimi.svg',
+  night: './assets/characters/byeori.svg',
+  soft: './assets/characters/eongi.svg'
+};
+
+function syncAuthCoverTheme(themeId) {
+  const safeId = AUTH_CHAR_MAP[themeId] ? themeId : 'track';
+  const mascot = document.getElementById('auth-mascot');
+  const decor = document.getElementById('auth-decor');
+  const submitBtn = document.getElementById('auth-submit');
+  if (mascot) mascot.setAttribute('src', AUTH_CHAR_MAP[safeId]);
+  if (decor) decor.innerHTML = AUTH_DECOR_SVG[safeId] || '';
+  if (submitBtn) submitBtn.textContent = safeId === 'night' ? '시작하기' : '입장하기';
+}
+
+function syncPinBoxes(value) {
+  const digits = String(value || '').replace(/\D/g, '').slice(0, 6);
+  const boxes = document.querySelectorAll('#pin-boxes .pin-box');
+  boxes.forEach((box, idx) => {
+    box.textContent = idx < digits.length ? '•' : '';
+    box.classList.toggle('is-active', idx === Math.min(digits.length, 5));
+  });
+}
+
+function unlockScreen(inputEl) {
+  if (inputEl && typeof inputEl.blur === 'function') inputEl.blur();
+  document.body.classList.remove('auth-locked');
+  document.getElementById('auth-overlay').classList.add('hidden');
+  window.scrollTo(0, 0);
+  setTimeout(() => window.scrollTo(0, 0), 150);
 }
 
 /* ---------------- 오버레이 제어 ---------------- */
@@ -511,18 +556,36 @@ function setupStaticBindings() {
     if (state.route === 'settings') renderCurrentRoute();
   });
 
+  const authInput = document.getElementById('auth-input');
+  const pinBoxesWrap = document.getElementById('pin-boxes');
+  if (pinBoxesWrap && authInput) {
+    pinBoxesWrap.addEventListener('click', () => authInput.focus());
+  }
+  if (authInput) {
+    authInput.addEventListener('input', () => {
+      authInput.value = authInput.value.replace(/\D/g, '').slice(0, 6);
+      syncPinBoxes(authInput.value);
+    });
+    authInput.addEventListener('focus', () => syncPinBoxes(authInput.value));
+  }
+
   document.getElementById('auth-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = document.getElementById('auth-input');
     const msg = document.getElementById('auth-msg');
     const submitBtn = document.getElementById('auth-submit');
+    const cleanPw = String(input.value || '').replace(/\D/g, '').slice(0, 6);
+    input.value = cleanPw;
+    syncPinBoxes(cleanPw);
+
     submitBtn.disabled = true;
     msg.textContent = '확인 중이에요...';
-    const res = await verifyPassword(input.value);
+    const res = await verifyPassword(cleanPw);
     submitBtn.disabled = false;
     if (res.ok) {
       input.value = '';
-      document.getElementById('auth-overlay').classList.add('hidden');
+      syncPinBoxes('');
+      unlockScreen(input);
       maybeShowOnboarding();
     } else {
       msg.textContent = res.message;
@@ -583,6 +646,9 @@ async function init() {
   const initialHash = (location.hash || '#home').replace('#', '');
   navigate(initialHash, false);
 
+  syncAuthCoverTheme(getActiveThemeId());
+  syncPinBoxes('');
+
   const access = await checkAccess();
   if (!access.allowed && isAuthConfigured()) {
     const overlay = document.getElementById('auth-overlay');
@@ -592,15 +658,17 @@ async function init() {
     } else if (access.reason === 'offline_expired') {
       msg.textContent = '인터넷 연결 후 비밀번호를 다시 확인해 주세요.';
     } else {
-      msg.textContent = '선생님께 받은 비밀번호를 입력해 주세요.';
+      msg.textContent = '6자리 숫자 비밀번호를 입력해 주세요.';
     }
+    document.body.classList.add('auth-locked');
     overlay.classList.remove('hidden');
   } else {
+    document.body.classList.remove('auth-locked');
     maybeShowOnboarding();
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.4.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.4.2').catch(() => {});
   }
 }
 
