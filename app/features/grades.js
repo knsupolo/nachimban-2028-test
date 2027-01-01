@@ -1,8 +1,8 @@
 /**
  * 2028 내 입시 나침반 — 내 성적 (내신 5등급·성취도 / 모의고사 9등급 / 수능최저 계산기 / 실기 탭 토글)
  */
-import { getStudentData, setStudentData } from '../storage.js';
-import { fiveToNine, judge, gradeAvg, formatRange, r2 } from '../convert.js';
+import { getStudentData, setStudentData } from '../storage.js?v=0.2.2';
+import { fiveToNine, judge, gradeAvg, formatRange, r2 } from '../convert.js?v=0.2.2';
 
 export const SEMESTERS = ['1-1', '1-2', '2-1', '2-2', '3-1'];
 export const SUBJECT_GROUPS = ['국어', '수학', '영어', '사회', '과학', '기타'];
