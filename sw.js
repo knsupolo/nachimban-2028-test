@@ -2,14 +2,14 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v10-lock1 / 검수판 dpa-test-data-v10-lock1)만 관리하며 학생 기록과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v11-ui1 / 검수판 dpa-test-data-v11-ui1)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  * - 권역별 입결(cutoffs/*.json)은 사용자가 탭을 열 때 지연 로딩·캐시
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
 const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
 const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
-const CACHE_NAME = `${CACHE_PREFIX}v10-lock1`;
+const CACHE_NAME = `${CACHE_PREFIX}v11-ui1`;
 
 const APP_SHELL = [
   './',
@@ -20,9 +20,10 @@ const APP_SHELL = [
   './icon-512.png',
   './favicon-48.png',
   './app/config.js?v=0.5.0',
-  './app/core.js?v=0.5.0-lock1',
-  './app/theme.css?v=0.5.0',
-  './app/theme.js?v=0.5.0',
+  './app/core.js?v=0.5.1-ui1',
+  './app/theme.css?v=0.5.1-ui1',
+  './app/theme.js?v=0.5.1-ui1',
+  './app/character-menu.js?v=0.5.1-ui1',
   './app/storage.js?v=0.5.0',
   './app/auth.js?v=0.5.0',
   './app/convert.js?v=0.5.0',
@@ -52,7 +53,8 @@ const APP_SHELL = [
   './assets/characters/stopi.svg',
   './assets/characters/nachimi.svg',
   './assets/characters/byeori.svg',
-  './assets/characters/eongi.svg'
+  './assets/characters/eongi.svg',
+  './assets/characters/nachimi-sticker.svg'
 ];
 
 self.addEventListener('install', (event) => {

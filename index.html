@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko" data-theme="track" data-font-size="normal">
+<html lang="ko" data-theme="char-d" data-font-size="normal">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#1C1917" />
+    <meta name="theme-color" content="#F1E4FC" />
     <meta name="apple-mobile-web-app-title" content="입시나침반" />
     <title>2028 내 입시 나침반</title>
     <link rel="manifest" href="./manifest.json?v=0.5.0-icon1" />
@@ -16,13 +16,13 @@
           var prefix = /-test(\/|$)/.test(location.pathname || '') ? 'dpa-test.' : 'dpa.';
           var raw = localStorage.getItem(prefix + 'settings');
           var s = raw ? JSON.parse(raw) : {};
-          var allowed = ['track', 'blue', 'night', 'soft'];
-          var t = allowed.indexOf(s.theme) >= 0 ? s.theme : 'track';
+          var allowed = ['track', 'blue', 'night', 'soft', 'char-a', 'char-b', 'char-c', 'char-d'];
+          var t = allowed.indexOf(s.theme) >= 0 ? s.theme : 'char-d';
           var f = ['small', 'normal', 'large'].indexOf(s.fontSize) >= 0 ? s.fontSize : 'normal';
           document.documentElement.setAttribute('data-theme', t);
           document.documentElement.setAttribute('data-font-size', f);
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'track');
+          document.documentElement.setAttribute('data-theme', 'char-d');
         }
       })();
     </script>
@@ -31,7 +31,7 @@
       .hidden { display: none !important; }
       body.auth-locked > :not(#auth-overlay):not(script) { display: none !important; }
     </style>
-    <link rel="stylesheet" href="./app/theme.css?v=0.5.0" />
+    <link rel="stylesheet" href="./app/theme.css?v=0.5.1-ui1" />
   </head>
   <body class="auth-locked">
     <!-- 카톡/인앱 브라우저 외부 열기 안내 배너 -->
@@ -85,7 +85,7 @@
         <p class="muted">
           • 성적과 녹음은 <strong>이 폰에만</strong> 저장돼요.<br />
           • 대학·입결·실기 정보는 공식 자료 기반 <strong>참고용</strong>이에요.<br />
-          • 기기를 바꿀 때는 설정에서 백업 파일을 내려받아 옮기면 돼요.
+          • 기기를 바꿀 때는 설정에서 성적·연습 기록 백업을 옮기세요. <strong>녹음 파일은 옮겨지지 않아요.</strong> 백업에는 내 성적이 있으니 다른 사람에게 보내지 마세요.
         </p>
         <div class="btn-row">
           <button id="onboarding-input-btn" class="btn btn-primary" type="button">바로 입력</button>
@@ -94,14 +94,21 @@
       </div>
     </div>
 
-    <!-- v0.4.2 테마별 풀스크린 비밀번호 표지 화면 -->
+    <!-- 테마별 풀스크린 비밀번호 표지 화면 -->
     <section id="auth-overlay" class="auth-cover" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <div id="auth-decor" class="auth-decor" aria-hidden="true"></div>
       <div class="auth-inner">
         <div class="auth-hero">
           <div class="auth-mascot-wrap">
-            <img id="auth-mascot" class="auth-mascot" src="./assets/characters/stopi.svg" alt="나침반 캐릭터" />
+            <img id="auth-mascot" class="auth-mascot" src="./assets/characters/nachimi-sticker.svg" alt="나침반 캐릭터" />
           </div>
+          <script>
+            (function () {
+              var map = { track: 'stopi.svg', blue: 'nachimi.svg', night: 'byeori.svg', soft: 'eongi.svg' };
+              var theme = document.documentElement.getAttribute('data-theme');
+              document.getElementById('auth-mascot').src = './assets/characters/' + (map[theme] || 'nachimi-sticker.svg');
+            })();
+          </script>
           <h2 id="auth-title" class="auth-title">2028 내 입시 나침반</h2>
         </div>
 
@@ -158,6 +165,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./app/core.js?v=0.5.0-lock1"></script>
+    <script type="module" src="./app/core.js?v=0.5.1-ui1"></script>
   </body>
 </html>
