@@ -17,7 +17,7 @@ export const CONFIG = Object.freeze({
   IS_TEST_ENV,
   KEY_PREFIX: IS_TEST_ENV ? 'dpa-test.' : 'dpa.',
   AUDIO_DB_NAME: IS_TEST_ENV ? 'dpa-test-audio' : 'dpa-audio',
-  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v10' : 'dpa-data-v10',
+  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v10-icon1' : 'dpa-data-v10-icon1',
   AUTH_ENDPOINT: 'https://script.google.com/macros/s/AKfycbzdHkgGWYxL-4h-DFzEQUKXD_hX7Ml2S7p5KNMZ51uhomL1EhJz-QZ5n0I11hq4iObA/exec',
   AUTH_TTL_DAYS: 30,
   AUTH_MAX_FAILS: 5,
