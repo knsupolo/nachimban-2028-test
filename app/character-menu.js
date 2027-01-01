@@ -46,3 +46,113 @@ export function renderCharacterHero(theme,dday,overall,escapeHtml) {
  const avg=overall.value!=null?`평균 ${overall.value.toFixed(2)}`:'미입력';
  return `<section class="character-hero" aria-label="수능 D-day"><div class="character-hero-copy"><span class="character-eyebrow">2028학년도 수능 · 2027.11.18.</span><h2>수능 <strong>${escapeHtml(dday)}</strong></h2><button type="button" class="hero-grade-pill" data-go="grades">내 성적 · ${escapeHtml(avg)} <span aria-hidden="true">›</span></button></div><img class="hero-nachimi" src="${escapeHtml(theme.characterPath)}" alt="나침이"/><p class="character-speech">${escapeHtml(theme.greeting)}</p></section><p class="character-privacy">성적은 내 기기만 저장 · 입시 정보는 참고용</p>`;
 }
+
+/* Secondary pages: actual navigation labels remain editable and clickable; icons are decorative. */
+import { renderPracticalStandards } from './pe-standards.js?v=0.5.1-ui2';
+const shadeIcon=(inside)=>makeIcon(inside);
+Object.assign(icons,{
+ home:shadeIcon('<path d="M7 28 36 5l29 23v30H7z" fill="#b5d5fc"/><path d="M28 58V36h16v22" fill="#fff"/><path d="m5 29 31-24 31 24" fill="none" stroke-width="5"/>'),
+ settings:shadeIcon('<circle cx="36" cy="32" r="22" fill="#aebdea"/><path d="M31 7h10l3 8 8-1 7 7-4 8 7 4-1 10-8 3-4 8-9-1-5 7-9-5-2-8-9-1-4-9 6-6-1-9 8-5 7 3z" fill="#aabcec"/><circle cx="36" cy="32" r="9" fill="#fff"/>'),
+ major:shadeIcon('<path d="m9 24 27-15 27 15-27 15z" fill="#b9b4f6"/><path d="M20 33v14q16 11 32 0V33" fill="#85a6e9"/><path d="M62 24v22" stroke="#efaa52" stroke-width="4"/>'),
+ exam:shadeIcon('<rect x="12" y="8" width="48" height="48" rx="6" fill="#dbf4e7"/><path d="M21 19h29M21 27h22M21 36h16" stroke="#73b7aa"/><path d="m37 44 6 6 14-16" stroke="#2b9072" stroke-width="4" fill="none"/>'),
+ search:shadeIcon('<circle cx="30" cy="26" r="19" fill="#dbe9fc"/><circle cx="30" cy="26" r="13" fill="#fff"/><path d="m44 41 19 18" stroke="#567dc7" stroke-width="9"/>'),
+ download:shadeIcon('<path d="M15 40v15h42V40" fill="#b9d4fb"/><path d="M36 9v31m-12-12 12 12 12-12" stroke="#4268be" stroke-width="6" fill="none"/>'),
+ font:shadeIcon('<rect x="10" y="10" width="52" height="44" rx="6" fill="#fae5c9"/><path d="m20 43 11-25 11 25m-18-8h14M44 43h11M49.5 28v15" fill="none" stroke="#805a9f" stroke-width="3"/>'),
+ star:shadeIcon('<path d="m36 4 9 18 20 3-15 14 4 21-18-10-18 10 4-21L7 25l20-3z" fill="#ffd276"/>')
+});
+const ROUTES={
+ home:['홈','나침이와 오늘의 입시 준비','home'],
+ grades:['내 성적','내신과 모의고사 성적을 기록해요.','grades'],
+ explore:['탐색','대학·전형·체대 입시를 찾아봐요.','guide'],
+ practice:['연습','수시 6장과 자가 진단, 면접을 준비해요.','interview'],
+ dict:['입시 사전','궁금한 입시 용어를 찾아봐요.','dict'],
+ schedule:['입시 일정','내 일정과 공식 대입 일정을 확인해요.','schedule'],
+ settings:['설정','나만의 화면과 기록을 관리해요.','settings']
+};
+const SUB_ICONS={
+ 'data-ex':{guide:'guide',majors:'major',cutoffs:'cutoffs',pe:'pe'},
+ 'data-pr':{quiz:'quiz',cards:'cards',interview:'interview'},
+ 'data-sub':{naesin:'grades',mock:'grades',pe:'pe'},
+ 'data-petab':{univs:'cutoffs',guides:'pe',records:'grades',exam:'exam'},
+ 'data-cmode':{cutoffs:'grades',campuses:'cutoffs'},
+ 'data-tmode':{think:'quiz',answer:'interview'},
+ 'data-go':{home:'home',grades:'grades',explore:'guide',practice:'cards',dict:'dict',settings:'settings',schedule:'schedule'}
+};
+export function headingIcon(title, route, sub=''){
+ if(/실기|배점|체대|메디신볼|달리기|멀리뛰기|농구|윗몸/.test(title))return 'pe';
+ if(/임용|공고 현황/.test(title))return 'exam';
+ if(/백업|복원|내보내기|가져오기/.test(title))return 'download';
+ if(/글자|화면|테마|프로필/.test(title))return 'settings';
+ if(/일정|타임라인|로드맵/.test(title))return 'schedule';
+ if(/면접|녹음|질문/.test(title))return 'interview';
+ if(/자가 진단|점검|체크리스트/.test(title))return 'quiz';
+ if(/수시 6장|카드 고르기/.test(title))return 'cards';
+ if(/계열|전공/.test(title))return 'major';
+ if(/입결|대학|수도권/.test(title))return 'cutoffs';
+ if(/내신|성적|모의고사|수능최저|저장된 회차/.test(title))return 'grades';
+ if(/비율|전형|모집|달라지는/.test(title))return 'guide';
+ if(route==='practice')return {quiz:'quiz',cards:'cards',interview:'interview'}[sub]||'quiz';
+ if(route==='explore')return {guide:'guide',majors:'major',cutoffs:'cutoffs',pe:'pe'}[sub]||'guide';
+ return ROUTES[route]?.[2]||'guide';
+}
+const addIcon=(node,key)=>{
+ if(!node||!icons[key]||node.querySelector(':scope > .page-illustration'))return;
+ node.insertAdjacentHTML('afterbegin',`<span class="page-illustration" aria-hidden="true">${icons[key]}</span>`);
+};
+const originals=new WeakMap();
+function applyTabArt(theme){
+ document.querySelectorAll('.tab-btn[data-route]').forEach(btn=>{
+  const el=btn.querySelector('.tab-icon');
+  if(!el)return;
+  const route=btn.dataset.route,key=ROUTES[route]?.[2]||'guide';
+  if(!originals.has(el))originals.set(el,el.innerHTML);
+  if(theme){if(!el.classList.contains('illustrated-tab')){el.innerHTML=icons[key];el.classList.add('illustrated-tab');}}
+  else if(el.classList.contains('illustrated-tab')){el.innerHTML=originals.get(el);el.classList.remove('illustrated-tab');}
+ });
+}
+export function installStudentPageEnhancements(root,getView){
+ if(!root||typeof MutationObserver==='undefined')return;
+ let queued=false;
+ const decorate=()=>{
+  queued=false;
+  if(document.body.classList.contains('auth-locked'))return;
+  const view=getView(),route=view.route,sub=route==='explore'?view.exploreSub:route==='practice'?view.practiceSub:'';
+  const character=isCharacterTheme(document.documentElement.getAttribute('data-theme'));
+  const guideTab=root.querySelector('[data-petab="guides"][aria-selected="true"]');
+  const peBody=root.querySelector('#pe-body');
+  if(route==='explore'&&sub==='pe'&&guideTab&&peBody&&!peBody.querySelector('[data-pe-standards]')){
+    peBody.insertAdjacentHTML('afterbegin',renderPracticalStandards());
+  }
+  applyTabArt(character);
+  if(!character){
+    root.querySelectorAll('.page-illustration,.character-page-banner').forEach(el=>el.remove());
+    return;
+  }
+  let banner=root.querySelector(':scope > .character-page-banner');
+  if(route==='home'){if(banner)banner.remove();}
+  else {
+   const info=ROUTES[route]||ROUTES.explore;
+   // Compact page identity; does not shift the first action below a large hero.
+   if(!banner||banner.dataset.pageRoute!==route){
+    if(banner)banner.remove();
+    root.insertAdjacentHTML('afterbegin',`<header class="character-page-banner" data-page-route="${route}"><span class="character-page-art">${icons[info[2]]}</span><div><h2>${info[0]}</h2><p>${info[1]}</p></div></header>`);
+   }
+  }
+  for(const node of root.querySelectorAll('.card-title,.inline-related-title')){
+   addIcon(node,headingIcon(node.textContent,route,sub));
+  }
+  for(const [attr,values] of Object.entries(SUB_ICONS)){
+   for(const node of root.querySelectorAll(`button[${attr}]`)){
+    if(node.classList.contains('hero-grade-pill'))continue;
+    const icon=values[node.getAttribute(attr)]; if(icon)addIcon(node,icon);
+   }
+  }
+ };
+ const schedule=()=>{if(!queued){queued=true;requestAnimationFrame(decorate);}};
+ const observer=new MutationObserver(schedule);
+ observer.observe(root,{childList:true,subtree:true});
+ observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+ schedule();
+ return ()=>observer.disconnect();
+}
