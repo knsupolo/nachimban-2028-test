@@ -1,8 +1,8 @@
 {
   "app": "2028-nachimban",
-  "appVersion": "0.3.0",
+  "appVersion": "0.4.0",
   "schemaVersion": 1,
-  "dataVersion": 3,
+  "dataVersion": 4,
   "pwVersion": 1,
   "updated": "2027-01-01",
   "files": {
@@ -45,6 +45,16 @@
       "version": 1,
       "updated": "2027-01-01",
       "sourceDate": "2026 결과·2027 주요사항"
+    },
+    "interview.json": {
+      "version": 1,
+      "updated": "2027-01-01",
+      "sourceDate": "2026-12-31 확정"
+    },
+    "pe.json": {
+      "version": 1,
+      "updated": "2027-01-01",
+      "sourceDate": "2026-12-31 수집본"
     }
   }
 }
