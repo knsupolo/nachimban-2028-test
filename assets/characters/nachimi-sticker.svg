@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 154" role="img" aria-label="나침이 캐릭터">
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#75a7fa"/><stop offset=".47" stop-color="#2455ad"/><stop offset="1" stop-color="#142e68"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#376ac9"/><stop offset="1" stop-color="#183c8d"/></linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#e8f1ff"/></linearGradient>
+  </defs>
+  <ellipse cx="90" cy="144" rx="60" ry="6" fill="#4b2f7040"/>
+  <g stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill">
+    <path d="M57 107q-13 13-12 24 1 12 15 11l20-8 20 7q17 5 21-8l-3-25" fill="url(#body)"/>
+    <path d="M53 84C25 83 17 65 11 58q-5-6-4 5 1 20 16 33l22 12" fill="url(#body)"/>
+    <path d="M127 78q26-6 38-23 7-9 9 2 1 18-15 31l-22 12" fill="url(#body)"/>
+    <ellipse cx="90" cy="65" rx="56" ry="55" fill="url(#rim)"/>
+    <ellipse cx="90" cy="65" rx="43" ry="43" fill="url(#face)" stroke="#172b60" stroke-width="2.5"/>
+    <path d="m90 25 12 39-12 8-12-8z" fill="#f7ae2b" stroke="none"/>
+    <path d="m90 105-12-40 12-7 12 7z" fill="#3879eb" stroke="none"/>
+    <circle cx="90" cy="65" r="8" fill="#1d52af" stroke="none"/>
+    <path d="M61 62q5-7 10 0M110 62q5-7 10 0M78 81q12 13 25-1" stroke="#13254e" stroke-width="3.5" fill="none"/>
+    <ellipse cx="61" cy="76" rx="6" ry="3" fill="#ffbdc2" stroke="none"/>
+    <ellipse cx="120" cy="76" rx="6" ry="3" fill="#ffbdc2" stroke="none"/>
+  </g>
+  <path d="M36 10l-4 10M16 20l10 6M146 12l5 10M159 25l10-4" stroke="#f5ad32" stroke-width="5" stroke-linecap="round"/>
+</svg>

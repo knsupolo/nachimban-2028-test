@@ -12,19 +12,19 @@ const IS_TEST_ENV =
 export const CONFIG = Object.freeze({
   APP_ID: '2028-nachimban',
   APP_NAME: '2028 내 입시 나침반',
-  APP_VERSION: '0.5.0',
+  APP_VERSION: '0.5.1-ui1',
   SCHEMA_VERSION: 1,
   IS_TEST_ENV,
   KEY_PREFIX: IS_TEST_ENV ? 'dpa-test.' : 'dpa.',
   AUDIO_DB_NAME: IS_TEST_ENV ? 'dpa-test-audio' : 'dpa-audio',
-  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v10-icon1' : 'dpa-data-v10-icon1',
+  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v11-ui1' : 'dpa-data-v11-ui1',
   AUTH_ENDPOINT: 'https://script.google.com/macros/s/AKfycbzdHkgGWYxL-4h-DFzEQUKXD_hX7Ml2S7p5KNMZ51uhomL1EhJz-QZ5n0I11hq4iObA/exec',
   AUTH_TTL_DAYS: 30,
   AUTH_MAX_FAILS: 5,
   AUTH_LOCK_MS: 60 * 1000,
   CSAT_DATE: '2027-11-18',
   CSAT_LABEL: '2028학년도 수능',
-  DEFAULT_THEME: 'track',
+  DEFAULT_THEME: 'char-d',
   DEFAULT_FONT_SIZE: 'normal',
   DEFAULT_JUDGE: Object.freeze({ safe: 0.3, big: 1.0 })
 });

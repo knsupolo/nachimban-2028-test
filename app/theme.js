@@ -10,14 +10,19 @@ export const THEME_CHAR_NAMES = Object.freeze({
   track: '스톱이',
   blue: '나침이',
   night: '별이',
-  soft: '엉이'
+  soft: '엉이',
+  'char-a': '나침이', 'char-b': '나침이', 'char-c': '나침이', 'char-d': '나침이'
 });
 
 export const THEME_MESSAGES = Object.freeze({
   track: '트랙 위에 섰어! 오늘 할 일 하나만 먼저 찍어 보자.',
   blue: '오늘도 방향 잘 잡았네. 차근차근 나아가면 돼.',
   night: '밤에도 조용히 준비 중이구나. 무리하지 말고 하나씩.',
-  soft: '오늘도 수고 많았어! 천천히 네 속도로 가 보자.'
+  soft: '오늘도 수고 많았어! 천천히 네 속도로 가 보자.',
+  'char-a': '오늘 할 메뉴를 골라 봐!',
+  'char-b': '오늘도 한 칸씩 목표에 가까워져!',
+  'char-c': '나침이와 함께 입시 길을 찾아가자.',
+  'char-d': '오늘도 네 속도로 한 걸음!'
 });
 
 let cachedThemes = null;
@@ -40,7 +45,7 @@ export async function applyTheme(themeId, persist = true) {
 
   try {
     const data = await loadThemes();
-    const spec = data.themes[safeId] || data.themes[CONFIG.DEFAULT_THEME];
+    const spec = data.themes[safeId] || data.themes[CONFIG.DEFAULT_THEME] || data.themes.track;
     if (spec) {
       const root = document.documentElement.style;
       Object.entries(spec).forEach(([k, v]) => {
@@ -70,7 +75,7 @@ export function applyFontSize(size, persist = true) {
 
 export async function getThemeInfo(themeId) {
   const data = await loadThemes();
-  const id = data.themes[themeId] ? themeId : CONFIG.DEFAULT_THEME;
+  const id = data.themes[themeId] ? themeId : (data.themes[CONFIG.DEFAULT_THEME] ? CONFIG.DEFAULT_THEME : 'track');
   return {
     id,
     ...data.themes[id],
