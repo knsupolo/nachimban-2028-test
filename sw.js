@@ -3,6 +3,7 @@
  *
  * 핵심 규칙:
  * - 공용 데이터 캐시(dpa-data-v4 / 검수판 dpa-test-data-v4)만 관리하며 학생 기록과 완전히 분리
+ * - activate 시 이전 버전 공용 캐시는 삭제하되 학생 기록(localStorage / IndexedDB)은 절대 건드리지 않음
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
@@ -13,17 +14,17 @@ const CACHE_NAME = `${CACHE_PREFIX}v4`;
 const APP_SHELL = [
   './',
   './index.html',
-  './manifest.json',
-  './app/config.js',
-  './app/core.js',
-  './app/theme.css',
-  './app/theme.js',
-  './app/storage.js',
-  './app/auth.js',
-  './app/convert.js',
-  './app/features/grades.js',
-  './app/features/dict.js',
-  './app/features/schedule.js',
+  './manifest.json?v=0.2.2',
+  './app/config.js?v=0.2.2',
+  './app/core.js?v=0.2.2',
+  './app/theme.css?v=0.2.2',
+  './app/theme.js?v=0.2.2',
+  './app/storage.js?v=0.2.2',
+  './app/auth.js?v=0.2.2',
+  './app/convert.js?v=0.2.2',
+  './app/features/grades.js?v=0.2.2',
+  './app/features/dict.js?v=0.2.2',
+  './app/features/schedule.js?v=0.2.2',
   './data/meta.json',
   './data/themes.json',
   './data/conversion.json',
