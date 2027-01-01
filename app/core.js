@@ -33,6 +33,8 @@ import { renderCutoffsView } from './features/cutoffs.js?v=0.5.0';
 import { renderInterviewView } from './features/interview.js?v=0.5.0';
 import { renderPeView } from './features/pe.js?v=0.5.0';
 
+let accessGranted = false;
+
 const state = {
   route: 'home',
   exploreSub: 'guide',   // 'guide' | 'majors' | 'cutoffs' | 'pe'
@@ -118,6 +120,7 @@ function getFeatureCtx() {
 /* ---------------- 라우팅 ---------------- */
 
 export function navigate(route, push = true) {
+  if (!accessGranted) return;
   const valid = ['home', 'grades', 'explore', 'practice', 'dict', 'schedule', 'settings'];
   state.route = valid.includes(route) ? route : 'home';
   if (location.hash !== `#${state.route}`) {
@@ -125,7 +128,7 @@ export function navigate(route, push = true) {
     else history.replaceState({ route: state.route }, '', `#${state.route}`);
   }
   updateTabHighlight();
-  renderCurrentRoute();
+  return renderCurrentRoute();
 }
 
 function updateTabHighlight() {
@@ -139,6 +142,7 @@ function updateTabHighlight() {
 /* ---------------- 화면 렌더링 ---------------- */
 
 async function renderCurrentRoute() {
+  if (!accessGranted) return;
   const root = document.getElementById('view-root');
   if (!root) return;
 
@@ -469,6 +473,18 @@ function syncPinBoxes(value) {
   });
 }
 
+async function enterApp(inputEl) {
+  accessGranted = true;
+  const initialHash = (location.hash || '#home').replace('#', '');
+  try {
+    await navigate(initialHash, false);
+  } catch {
+    document.getElementById('view-root').textContent = '화면을 불러오지 못했어요. 다시 시도해 주세요.';
+  }
+  unlockScreen(inputEl);
+  maybeShowOnboarding();
+}
+
 function unlockScreen(inputEl) {
   if (inputEl && typeof inputEl.blur === 'function') inputEl.blur();
   document.body.classList.remove('auth-locked');
@@ -587,8 +603,7 @@ function setupStaticBindings() {
     if (res.ok) {
       input.value = '';
       syncPinBoxes('');
-      unlockScreen(input);
-      maybeShowOnboarding();
+      await enterApp(input);
     } else {
       msg.textContent = res.message;
     }
@@ -647,9 +662,6 @@ async function init() {
   window.addEventListener('hashchange', onRouteChange);
   window.addEventListener('popstate', onRouteChange);
 
-  const initialHash = (location.hash || '#home').replace('#', '');
-  navigate(initialHash, false);
-
   syncAuthCoverTheme(getActiveThemeId());
   syncPinBoxes('');
 
@@ -666,13 +678,14 @@ async function init() {
     }
     document.body.classList.add('auth-locked');
     overlay.classList.remove('hidden');
+    document.getElementById('auth-input').disabled = false;
+    document.getElementById('auth-submit').disabled = false;
   } else {
-    document.body.classList.remove('auth-locked');
-    maybeShowOnboarding();
+    await enterApp();
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.5.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.5.0-lock1').catch(() => {});
   }
 }
 
