@@ -14,7 +14,7 @@ import {
   deleteAudioRecord,
   deleteOldAudioRecords,
   getAudioStats
-} from '../storage.js?v=0.4.0';
+} from '../storage.js?v=0.4.1';
 
 /* ---------------- 순수 헬퍼 (단위 테스트 가능) ---------------- */
 
