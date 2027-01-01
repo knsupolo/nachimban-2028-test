@@ -1,13 +1,13 @@
 {
   "app": "2028-nachimban",
-  "appVersion": "0.5.0",
+  "appVersion": "0.5.1-ui1",
   "schemaVersion": 1,
   "dataVersion": 5,
   "pwVersion": 1,
   "updated": "2027-01-01",
   "files": {
     "themes.json": {
-      "version": 1,
+      "version": 2,
       "updated": "2027-01-01",
       "sourceDate": "2027-01-01"
     },
