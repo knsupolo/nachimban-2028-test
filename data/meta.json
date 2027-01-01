@@ -1,8 +1,8 @@
 {
   "app": "2028-nachimban",
-  "appVersion": "0.2.0",
+  "appVersion": "0.2.1",
   "schemaVersion": 1,
-  "dataVersion": 2,
+  "dataVersion": 3,
   "pwVersion": 1,
   "updated": "2027-01-01",
   "files": {
