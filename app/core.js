@@ -3,7 +3,7 @@
  * - 1·2·3단계 기능(내 성적·사전·일정·전형 한눈에·자가 진단·6장 카드·계열/전공·권역별 입결) 통합 라우팅
  * - v0.2.2 모든 개선 사항(테마 px 제거, 캐릭터명, 토스트 위치, 2단계 삭제 1초 지연, #settings 뒤로 가기) 유지
  */
-import { CONFIG } from './config.js?v=0.4.2';
+import { CONFIG } from './config.js?v=0.5.0';
 import {
   getSettings,
   updateSettings,
@@ -13,25 +13,25 @@ import {
   importBackupObject,
   clearAllStudentData,
   getAudioStats
-} from './storage.js?v=0.4.2';
+} from './storage.js?v=0.5.0';
 import {
   applyTheme,
   applyFontSize,
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.4.2';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.4.2';
-import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.4.2';
-import { renderDictView } from './features/dict.js?v=0.4.2';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.4.2';
-import { renderGuideView } from './features/guide.js?v=0.4.2';
-import { renderQuizView } from './features/quiz.js?v=0.4.2';
-import { renderCardsView } from './features/cards.js?v=0.4.2';
-import { renderMajorsView } from './features/majors.js?v=0.4.2';
-import { renderCutoffsView } from './features/cutoffs.js?v=0.4.2';
-import { renderInterviewView } from './features/interview.js?v=0.4.2';
-import { renderPeView } from './features/pe.js?v=0.4.2';
+} from './theme.js?v=0.5.0';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.5.0';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.5.0';
+import { renderDictView } from './features/dict.js?v=0.5.0';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.5.0';
+import { renderGuideView } from './features/guide.js?v=0.5.0';
+import { renderQuizView } from './features/quiz.js?v=0.5.0';
+import { renderCardsView } from './features/cards.js?v=0.5.0';
+import { renderMajorsView } from './features/majors.js?v=0.5.0';
+import { renderCutoffsView } from './features/cutoffs.js?v=0.5.0';
+import { renderInterviewView } from './features/interview.js?v=0.5.0';
+import { renderPeView } from './features/pe.js?v=0.5.0';
 
 const state = {
   route: 'home',
@@ -46,6 +46,7 @@ const state = {
   admissionsIndex: null,
   interviewData: null,
   peData: null,
+  peExamData: null,
   meta: null,
   deleteStep: 0
 };
@@ -106,6 +107,7 @@ function getFeatureCtx() {
     admissionsIndex: state.admissionsIndex,
     interviewData: state.interviewData,
     peData: state.peData,
+    peExamData: state.peExamData,
     onGoCutoffs: () => {
       state.exploreSub = 'cutoffs';
       navigate('explore');
@@ -608,7 +610,7 @@ async function init() {
   await applyTheme(settings.theme, false);
 
   try {
-    const [conv, jset, terms, schedule, quiz, subjects, admIndex, interview, pe, meta] = await Promise.all([
+    const [conv, jset, terms, schedule, quiz, subjects, admIndex, interview, pe, peExam, meta] = await Promise.all([
       loadJsonData('conversion.json'),
       loadJsonData('settings.json'),
       loadJsonData('terms.json'),
@@ -618,6 +620,7 @@ async function init() {
       loadJsonData('admissions/index.json'),
       loadJsonData('interview.json'),
       loadJsonData('pe.json'),
+      loadJsonData('pe_exam.json'),
       loadJsonData('meta.json')
     ]);
     state.conversion = conv;
@@ -629,6 +632,7 @@ async function init() {
     state.admissionsIndex = admIndex;
     state.interviewData = interview;
     state.peData = pe;
+    state.peExamData = peExam;
     state.meta = meta;
   } catch {
     // 오프라인/초기 로드 실패 시 기본값 유지
@@ -655,8 +659,8 @@ async function init() {
     const msg = document.getElementById('auth-msg');
     if (access.reason === 'version_changed') {
       msg.textContent = '비밀번호가 바뀌었어요. 새 비밀번호를 입력해 주세요.';
-    } else if (access.reason === 'offline_expired') {
-      msg.textContent = '인터넷 연결 후 비밀번호를 다시 확인해 주세요.';
+    } else if (access.reason === 'offline_no_session') {
+      msg.textContent = '앱을 새로 열 때는 인터넷 연결 후 비밀번호를 입력해 주세요.';
     } else {
       msg.textContent = '6자리 숫자 비밀번호를 입력해 주세요.';
     }
@@ -668,7 +672,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.4.2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.5.0').catch(() => {});
   }
 }
 
