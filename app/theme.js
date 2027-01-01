@@ -6,6 +6,13 @@
 import { CONFIG } from './config.js';
 import { getSettings, updateSettings } from './storage.js';
 
+export const THEME_CHAR_NAMES = Object.freeze({
+  track: '스톱이',
+  blue: '나침이',
+  night: '별이',
+  soft: '엉이'
+});
+
 export const THEME_MESSAGES = Object.freeze({
   track: '트랙 위에 섰어! 오늘 할 일 하나만 먼저 찍어 보자.',
   blue: '오늘도 방향 잘 잡았네. 차근차근 나아가면 돼.',
@@ -67,6 +74,7 @@ export async function getThemeInfo(themeId) {
   return {
     id,
     ...data.themes[id],
+    characterName: THEME_CHAR_NAMES[id] || THEME_CHAR_NAMES.track,
     characterPath: `./assets/characters/${data.themes[id].character}`,
     greeting: THEME_MESSAGES[id] || THEME_MESSAGES.track
   };
@@ -77,6 +85,7 @@ export async function listThemes() {
   return Object.entries(data.themes).map(([id, spec]) => ({
     id,
     ...spec,
+    characterName: THEME_CHAR_NAMES[id] || THEME_CHAR_NAMES.track,
     characterPath: `./assets/characters/${spec.character}`,
     greeting: THEME_MESSAGES[id] || THEME_MESSAGES.track
   }));

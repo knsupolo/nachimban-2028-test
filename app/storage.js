@@ -10,19 +10,19 @@
 import { CONFIG } from './config.js';
 
 export const STUDENT_KEYS = Object.freeze({
-  profile: 'dpa.student.profile',
-  grades: 'dpa.student.grades',
-  mocks: 'dpa.student.mocks',
-  pe: 'dpa.student.pe',
-  boards: 'dpa.student.boards',
-  schedule: 'dpa.student.schedule',
-  interview: 'dpa.student.interview'
+  profile: `${CONFIG.KEY_PREFIX}student.profile`,
+  grades: `${CONFIG.KEY_PREFIX}student.grades`,
+  mocks: `${CONFIG.KEY_PREFIX}student.mocks`,
+  pe: `${CONFIG.KEY_PREFIX}student.pe`,
+  boards: `${CONFIG.KEY_PREFIX}student.boards`,
+  schedule: `${CONFIG.KEY_PREFIX}student.schedule`,
+  interview: `${CONFIG.KEY_PREFIX}student.interview`
 });
 
-export const SETTINGS_KEY = 'dpa.settings';
-export const AUTH_KEY = 'dpa.auth';
-export const PRE_IMPORT_KEY = 'dpa.backup.preImport';
-export const AUDIO_DB_NAME = 'dpa-audio';
+export const SETTINGS_KEY = `${CONFIG.KEY_PREFIX}settings`;
+export const AUTH_KEY = `${CONFIG.KEY_PREFIX}auth`;
+export const PRE_IMPORT_KEY = `${CONFIG.KEY_PREFIX}backup.preImport`;
+export const AUDIO_DB_NAME = CONFIG.AUDIO_DB_NAME;
 export const AUDIO_STORE_NAME = 'recordings';
 
 const DEFAULT_STUDENT_DATA = {
