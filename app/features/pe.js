@@ -4,7 +4,8 @@
  * - 종목별 준비 가이드 초안 ('초안 · 운용샘 감수 전' 배지)
  * - 내 실기 기록 기기 저장(dpa.student.pe)
  */
-import { getStudentData, setStudentData } from '../storage.js?v=0.4.2';
+import { getStudentData, setStudentData } from '../storage.js?v=0.5.0';
+import { renderPeExamView } from './pe_exam.js?v=0.5.0';
 
 export const PE_EVENT_UNITS = {
   '제자리멀리뛰기': 'cm',
@@ -130,6 +131,7 @@ export function renderPeView(root, ctx) {
       <button class="seg-btn" type="button" data-petab="univs" aria-selected="${peTab === 'univs'}">대학 전형 (${items.length})</button>
       <button class="seg-btn" type="button" data-petab="guides" aria-selected="${peTab === 'guides'}">종목 가이드</button>
       ${profile.isPe ? `<button class="seg-btn" type="button" data-petab="records" aria-selected="${peTab === 'records'}">내 실기 기록</button>` : ''}
+      <button class="seg-btn" type="button" data-petab="exam" aria-selected="${peTab === 'exam'}">임용 안내</button>
     </div>
 
     <div id="pe-body" class="list-stack"></div>
@@ -143,6 +145,10 @@ export function renderPeView(root, ctx) {
   });
 
   const body = root.querySelector('#pe-body');
+  if (peTab === 'exam') {
+    renderPeExamView(body, ctx);
+    return;
+  }
   if (peTab === 'records' && profile.isPe) {
     renderPeRecordsView(body, ctx);
     return;
