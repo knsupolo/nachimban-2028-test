@@ -2,36 +2,36 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v6 / 검수판 dpa-test-data-v6)만 관리하며 학생 기록과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v7 / 검수판 dpa-test-data-v7)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  * - 권역별 입결(cutoffs/*.json)은 사용자가 탭을 열 때 지연 로딩·캐시
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
 const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
 const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
-const CACHE_NAME = `${CACHE_PREFIX}v6`;
+const CACHE_NAME = `${CACHE_PREFIX}v7`;
 
 const APP_SHELL = [
   './',
   './index.html',
-  './manifest.json?v=0.4.0',
-  './app/config.js?v=0.4.0',
-  './app/core.js?v=0.4.0',
-  './app/theme.css?v=0.4.0',
-  './app/theme.js?v=0.4.0',
-  './app/storage.js?v=0.4.0',
-  './app/auth.js?v=0.4.0',
-  './app/convert.js?v=0.4.0',
-  './app/features/grades.js?v=0.4.0',
-  './app/features/dict.js?v=0.4.0',
-  './app/features/schedule.js?v=0.4.0',
-  './app/features/guide.js?v=0.4.0',
-  './app/features/quiz.js?v=0.4.0',
-  './app/features/cards.js?v=0.4.0',
-  './app/features/majors.js?v=0.4.0',
-  './app/features/cutoffs.js?v=0.4.0',
-  './app/features/interview.js?v=0.4.0',
-  './app/features/pe.js?v=0.4.0',
+  './manifest.json?v=0.4.1',
+  './app/config.js?v=0.4.1',
+  './app/core.js?v=0.4.1',
+  './app/theme.css?v=0.4.1',
+  './app/theme.js?v=0.4.1',
+  './app/storage.js?v=0.4.1',
+  './app/auth.js?v=0.4.1',
+  './app/convert.js?v=0.4.1',
+  './app/features/grades.js?v=0.4.1',
+  './app/features/dict.js?v=0.4.1',
+  './app/features/schedule.js?v=0.4.1',
+  './app/features/guide.js?v=0.4.1',
+  './app/features/quiz.js?v=0.4.1',
+  './app/features/cards.js?v=0.4.1',
+  './app/features/majors.js?v=0.4.1',
+  './app/features/cutoffs.js?v=0.4.1',
+  './app/features/interview.js?v=0.4.1',
+  './app/features/pe.js?v=0.4.1',
   './data/meta.json',
   './data/themes.json',
   './data/conversion.json',
