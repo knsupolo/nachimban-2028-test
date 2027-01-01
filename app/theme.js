@@ -48,6 +48,8 @@ export async function applyTheme(themeId, persist = true) {
     const spec = data.themes[safeId] || data.themes[CONFIG.DEFAULT_THEME] || data.themes.track;
     if (spec) {
       const root = document.documentElement.style;
+      // Original themes define primary-text in CSS; clear prior inline token.
+      root.removeProperty('--primary-text');
       Object.entries(spec).forEach(([k, v]) => {
         if (k.startsWith('--')) root.setProperty(k, v);
       });

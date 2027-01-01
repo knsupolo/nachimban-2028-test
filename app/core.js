@@ -20,7 +20,7 @@ import {
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.5.1-ui1';
+} from './theme.js?v=0.5.1-ui2';
 import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.5.0';
 import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.5.0';
 import { renderDictView } from './features/dict.js?v=0.5.0';
@@ -32,7 +32,7 @@ import { renderMajorsView } from './features/majors.js?v=0.5.0';
 import { renderCutoffsView } from './features/cutoffs.js?v=0.5.0';
 import { renderInterviewView } from './features/interview.js?v=0.5.0';
 import { renderPeView } from './features/pe.js?v=0.5.0';
-import { renderCharacterMenu, renderCharacterHero, isCharacterTheme, openCharacterShortcut } from './character-menu.js?v=0.5.1-ui1';
+import { renderCharacterMenu, renderCharacterHero, isCharacterTheme, openCharacterShortcut, installStudentPageEnhancements } from './character-menu.js?v=0.5.1-ui2';
 
 let accessGranted = false;
 
@@ -321,7 +321,7 @@ async function renderSettings(root) {
   const themes = await listThemes();
   const audio = await getAudioStats();
   const metaText = state.meta
-    ? `앱 버전 ${state.meta.appVersion} · 안내 정보 기준일 ${state.meta.updated}`
+    ? `앱 버전 ${CONFIG.APP_VERSION} · 안내 정보 기준일 ${state.meta.updated}`
     : `앱 버전 ${CONFIG.APP_VERSION}`;
 
   root.innerHTML = `
@@ -525,6 +525,7 @@ function openDeleteModal() {
 }
 
 function setupStaticBindings() {
+  installStudentPageEnhancements(document.getElementById('view-root'), () => state);
   document.querySelectorAll('[data-nav]').forEach((el) => {
     el.addEventListener('click', () => navigate(el.dataset.nav));
   });
@@ -696,7 +697,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.5.1-ui1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.5.1-ui2').catch(() => {});
   }
 }
 
