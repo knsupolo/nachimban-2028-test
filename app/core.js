@@ -3,7 +3,7 @@
  * - 1·2·3단계 기능(내 성적·사전·일정·전형 한눈에·자가 진단·6장 카드·계열/전공·권역별 입결) 통합 라우팅
  * - v0.2.2 모든 개선 사항(테마 px 제거, 캐릭터명, 토스트 위치, 2단계 삭제 1초 지연, #settings 뒤로 가기) 유지
  */
-import { CONFIG } from './config.js?v=0.3.0';
+import { CONFIG } from './config.js?v=0.4.0';
 import {
   getSettings,
   updateSettings,
@@ -13,23 +13,25 @@ import {
   importBackupObject,
   clearAllStudentData,
   getAudioStats
-} from './storage.js?v=0.3.0';
+} from './storage.js?v=0.4.0';
 import {
   applyTheme,
   applyFontSize,
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.3.0';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.3.0';
-import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.3.0';
-import { renderDictView } from './features/dict.js?v=0.3.0';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.3.0';
-import { renderGuideView } from './features/guide.js?v=0.3.0';
-import { renderQuizView } from './features/quiz.js?v=0.3.0';
-import { renderCardsView } from './features/cards.js?v=0.3.0';
-import { renderMajorsView } from './features/majors.js?v=0.3.0';
-import { renderCutoffsView } from './features/cutoffs.js?v=0.3.0';
+} from './theme.js?v=0.4.0';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.4.0';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.4.0';
+import { renderDictView } from './features/dict.js?v=0.4.0';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.4.0';
+import { renderGuideView } from './features/guide.js?v=0.4.0';
+import { renderQuizView } from './features/quiz.js?v=0.4.0';
+import { renderCardsView } from './features/cards.js?v=0.4.0';
+import { renderMajorsView } from './features/majors.js?v=0.4.0';
+import { renderCutoffsView } from './features/cutoffs.js?v=0.4.0';
+import { renderInterviewView } from './features/interview.js?v=0.4.0';
+import { renderPeView } from './features/pe.js?v=0.4.0';
 
 const state = {
   route: 'home',
@@ -42,6 +44,8 @@ const state = {
   quizData: null,
   subjectsData: null,
   admissionsIndex: null,
+  interviewData: null,
+  peData: null,
   meta: null,
   deleteStep: 0
 };
@@ -100,6 +104,8 @@ function getFeatureCtx() {
     quizData: state.quizData,
     subjectsData: state.subjectsData,
     admissionsIndex: state.admissionsIndex,
+    interviewData: state.interviewData,
+    peData: state.peData,
     onGoCutoffs: () => {
       state.exploreSub = 'cutoffs';
       navigate('explore');
@@ -264,14 +270,7 @@ async function renderExplore(root) {
   } else if (state.exploreSub === 'cutoffs') {
     await renderCutoffsView(body, ctx);
   } else {
-    body.innerHTML = `
-      <section class="card">
-        <div class="card-head">
-          <h3 class="card-title">체대 입시 바이블 준비 중</h3>
-        </div>
-        <p class="muted">다음 업데이트에서 전국 체육 계열 실기 전형 비교표와 종목별 준비 가이드를 연결할게요.</p>
-      </section>
-    `;
+    renderPeView(body, ctx);
   }
 }
 
@@ -299,14 +298,7 @@ function renderPractice(root) {
   } else if (state.practiceSub === 'cards') {
     renderCardsView(body, ctx);
   } else {
-    body.innerHTML = `
-      <section class="card">
-        <div class="card-head">
-          <h3 class="card-title">면접 연습 준비 중</h3>
-        </div>
-        <p class="muted">면접 녹음은 이 휴대폰 안 녹음 보관함에만 저장되고, 백업 파일에는 담기지 않아요.</p>
-      </section>
-    `;
+    renderInterviewView(body, ctx);
   }
 }
 
@@ -553,7 +545,7 @@ async function init() {
   await applyTheme(settings.theme, false);
 
   try {
-    const [conv, jset, terms, schedule, quiz, subjects, admIndex, meta] = await Promise.all([
+    const [conv, jset, terms, schedule, quiz, subjects, admIndex, interview, pe, meta] = await Promise.all([
       loadJsonData('conversion.json'),
       loadJsonData('settings.json'),
       loadJsonData('terms.json'),
@@ -561,6 +553,8 @@ async function init() {
       loadJsonData('quiz.json'),
       loadJsonData('subjects.json'),
       loadJsonData('admissions/index.json'),
+      loadJsonData('interview.json'),
+      loadJsonData('pe.json'),
       loadJsonData('meta.json')
     ]);
     state.conversion = conv;
@@ -570,6 +564,8 @@ async function init() {
     state.quizData = quiz;
     state.subjectsData = subjects;
     state.admissionsIndex = admIndex;
+    state.interviewData = interview;
+    state.peData = pe;
     state.meta = meta;
   } catch {
     // 오프라인/초기 로드 실패 시 기본값 유지
@@ -604,7 +600,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.3.0').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.4.0').catch(() => {});
   }
 }
 

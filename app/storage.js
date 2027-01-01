@@ -7,7 +7,7 @@
  * - 인증 상태: dpa.auth (ok, pwVersion, expires, failCount, lockUntil — 비밀번호 값 없음)
  * - 면접 녹음: IndexedDB 'dpa-audio' (백업 JSON에 포함하지 않음)
  */
-import { CONFIG } from './config.js?v=0.3.0';
+import { CONFIG } from './config.js?v=0.4.0';
 
 export const STUDENT_KEYS = Object.freeze({
   profile: `${CONFIG.KEY_PREFIX}student.profile`,
@@ -269,4 +269,50 @@ export async function clearAllStudentData() {
   Object.values(STUDENT_KEYS).forEach((key) => localStorage.removeItem(key));
   localStorage.removeItem(PRE_IMPORT_KEY);
   await clearAudioDb();
+}
+
+export async function saveAudioRecord(record) {
+  const db = await openAudioDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+    tx.objectStore(AUDIO_STORE_NAME).put(record);
+    tx.oncomplete = () => resolve(record);
+    tx.onerror = () => reject(tx.error || new Error('녹음 저장에 실패했어요.'));
+  });
+}
+
+export async function listAudioRecords() {
+  try {
+    const db = await openAudioDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(AUDIO_STORE_NAME, 'readonly');
+      const req = tx.objectStore(AUDIO_STORE_NAME).getAll();
+      req.onsuccess = () => {
+        const list = (req.result || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        resolve(list);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  } catch {
+    return [];
+  }
+}
+
+export async function deleteAudioRecord(id) {
+  const db = await openAudioDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(AUDIO_STORE_NAME, 'readwrite');
+    tx.objectStore(AUDIO_STORE_NAME).delete(id);
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+export async function deleteOldAudioRecords(keepCount = 3) {
+  const list = await listAudioRecords();
+  const toDelete = list.slice(Math.max(0, keepCount));
+  for (const item of toDelete) {
+    await deleteAudioRecord(item.id);
+  }
+  return toDelete.length;
 }
