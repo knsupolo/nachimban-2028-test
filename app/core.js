@@ -20,7 +20,7 @@ import {
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.5.0';
+} from './theme.js?v=0.5.1-ui1';
 import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.5.0';
 import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.5.0';
 import { renderDictView } from './features/dict.js?v=0.5.0';
@@ -32,6 +32,7 @@ import { renderMajorsView } from './features/majors.js?v=0.5.0';
 import { renderCutoffsView } from './features/cutoffs.js?v=0.5.0';
 import { renderInterviewView } from './features/interview.js?v=0.5.0';
 import { renderPeView } from './features/pe.js?v=0.5.0';
+import { renderCharacterMenu, renderCharacterHero, isCharacterTheme, openCharacterShortcut } from './character-menu.js?v=0.5.1-ui1';
 
 let accessGranted = false;
 
@@ -187,7 +188,9 @@ async function renderHome(root) {
     .filter((it) => it.startDate >= todayStr)
     .slice(0, 3);
 
+  const character = isCharacterTheme(theme.id);
   root.innerHTML = `
+    ${character ? renderCharacterHero(theme, dday, overall, escapeHtml) + renderCharacterMenu(theme.id) : `
     <section class="hero-card" aria-label="수능 D-day">
       <div class="hero-eyebrow">${escapeHtml(CONFIG.CSAT_LABEL)} · 2027.11.18.(목)</div>
       <h2 class="hero-dday">${escapeHtml(dday)}</h2>
@@ -201,6 +204,7 @@ async function renderHome(root) {
         <p class="mascot-speech">${escapeHtml(theme.greeting)}</p>
       </div>
     </section>
+    `}
 
     <section class="card">
       <div class="card-head">
@@ -246,6 +250,9 @@ async function renderHome(root) {
 
   root.querySelectorAll('[data-go]').forEach((btn) => {
     btn.addEventListener('click', () => navigate(btn.dataset.go));
+  });
+  root.querySelectorAll('[data-shortcut]').forEach((btn) => {
+    btn.addEventListener('click', () => openCharacterShortcut(btn.dataset.shortcut, state, navigate));
   });
 }
 
@@ -321,7 +328,7 @@ async function renderSettings(root) {
     <section class="card">
       <div class="card-head">
         <h3 class="card-title">테마 (바꿔도 내 기록은 그대로예요)</h3>
-        <span class="badge">4종</span>
+        <span class="badge">${themes.length}종</span>
       </div>
       <div class="theme-grid" role="group" aria-label="테마 선택">
         ${themes
@@ -451,11 +458,15 @@ const AUTH_CHAR_MAP = {
   track: './assets/characters/stopi.svg',
   blue: './assets/characters/nachimi.svg',
   night: './assets/characters/byeori.svg',
-  soft: './assets/characters/eongi.svg'
+  soft: './assets/characters/eongi.svg',
+  'char-a': './assets/characters/nachimi-sticker.svg',
+  'char-b': './assets/characters/nachimi-sticker.svg',
+  'char-c': './assets/characters/nachimi-sticker.svg',
+  'char-d': './assets/characters/nachimi-sticker.svg'
 };
 
 function syncAuthCoverTheme(themeId) {
-  const safeId = AUTH_CHAR_MAP[themeId] ? themeId : 'track';
+  const safeId = AUTH_CHAR_MAP[themeId] ? themeId : 'char-d';
   const mascot = document.getElementById('auth-mascot');
   const decor = document.getElementById('auth-decor');
   const submitBtn = document.getElementById('auth-submit');
@@ -685,7 +696,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.5.0-lock1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.5.1-ui1').catch(() => {});
   }
 }
 
