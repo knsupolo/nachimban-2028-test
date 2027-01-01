@@ -65,6 +65,12 @@ let micFallbackMsg = '';
 let checkState = {};
 let activeUrls = [];
 
+// 앱 버튼 효과음이 면접 녹음에 들어가지 않도록 현재 마이크 상태만 공유.
+export function isInterviewAudioBusy() {
+  return isRecording || activeStream !== null;
+}
+
+
 function stopTimer() {
   if (timerHandle) {
     clearInterval(timerHandle);
