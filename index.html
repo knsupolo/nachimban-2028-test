@@ -2,10 +2,10 @@
 <html lang="ko" data-theme="track" data-font-size="normal">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#1C1917" />
     <title>2028 내 입시 나침반</title>
-    <link rel="manifest" href="./manifest.json?v=0.4.1" />
+    <link rel="manifest" href="./manifest.json?v=0.4.2" />
     <script>
       // FOUC 방지: 첫 렌더링 전에 저장된 테마·글자 크기를 즉시 적용
       (function () {
@@ -23,7 +23,7 @@
         }
       })();
     </script>
-    <link rel="stylesheet" href="./app/theme.css?v=0.4.1" />
+    <link rel="stylesheet" href="./app/theme.css?v=0.4.2" />
   </head>
   <body>
     <!-- 카톡/인앱 브라우저 외부 열기 안내 배너 -->
@@ -86,19 +86,54 @@
       </div>
     </div>
 
-    <!-- 앱 비밀번호 확인 -->
-    <div id="auth-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-      <form id="auth-form" class="modal">
-        <h2 id="auth-title">비밀번호 확인</h2>
-        <p id="auth-msg" class="muted">선생님께 받은 비밀번호를 입력해 주세요.</p>
-        <div class="field">
-          <label for="auth-input">앱 비밀번호</label>
-          <input id="auth-input" type="password" autocomplete="off" placeholder="비밀번호 입력" required />
+    <!-- v0.4.2 테마별 풀스크린 비밀번호 표지 화면 -->
+    <section id="auth-overlay" class="auth-cover hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <div id="auth-decor" class="auth-decor" aria-hidden="true"></div>
+      <div class="auth-inner">
+        <div class="auth-hero">
+          <div class="auth-mascot-wrap">
+            <img id="auth-mascot" class="auth-mascot" src="./assets/characters/stopi.svg" alt="나침반 캐릭터" />
+          </div>
+          <span class="auth-class-badge">2학년 7반 전용</span>
+          <h2 id="auth-title" class="auth-title">2028 내 입시 나침반</h2>
         </div>
-        <button id="auth-submit" class="btn btn-primary" type="submit">확인</button>
-        <p class="muted" style="font-size:0.82rem;">학교 와이파이에서 안 되면 LTE로 한 번 열어 주세요.</p>
-      </form>
-    </div>
+
+        <form id="auth-form" class="auth-card" novalidate>
+          <p id="auth-msg" class="auth-msg">6자리 숫자 비밀번호를 입력해 주세요.</p>
+
+          <!-- 트랙 오렌지용 둥근 화이트 입력칸 / 블루·나이트·소프트용 6칸 PIN UI -->
+          <div class="auth-input-shell" id="auth-input-shell">
+            <div class="pin-boxes" id="pin-boxes" aria-hidden="true">
+              <span class="pin-box"></span>
+              <span class="pin-box"></span>
+              <span class="pin-box"></span>
+              <span class="pin-box"></span>
+              <span class="pin-box"></span>
+              <span class="pin-box"></span>
+            </div>
+            <label for="auth-input" class="sr-only">6자리 숫자 비밀번호</label>
+            <input
+              id="auth-input"
+              class="auth-real-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="6"
+              autocomplete="off"
+              placeholder="6자리 숫자 입력"
+              required
+            />
+          </div>
+
+          <button id="auth-submit" class="auth-submit-btn" type="submit">입장하기</button>
+        </form>
+
+        <footer class="auth-footer">
+          <p class="auth-safe-note">성적·녹음은 내 폰에만 저장돼요</p>
+          <p class="auth-wifi-note">학교 와이파이에서 안 되면 LTE로 한 번 열어 주세요.</p>
+        </footer>
+      </div>
+    </section>
 
     <!-- 내 기록 모두 지우기 2단계 확인 -->
     <div id="delete-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
@@ -114,6 +149,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./app/core.js?v=0.4.1"></script>
+    <script type="module" src="./app/core.js?v=0.4.2"></script>
   </body>
 </html>
