@@ -4,7 +4,7 @@
  * - 권역별 입결(data/cutoffs/{region}.json)은 탭 선택 시 나중에 지연 로딩!
  * - JSON에는 9등급 원값(p50·p70)만 두고, 5등급 환산값은 실시간 계산 + '(보간)' 표시
  */
-import { nineToFive, formatG5 } from '../convert.js?v=0.4.1';
+import { nineToFive, formatG5 } from '../convert.js?v=0.4.2';
 
 const regionCache = new Map();
 let activeRegion = 'capital';
@@ -13,7 +13,7 @@ let mode = 'cutoffs'; // 'cutoffs' | 'campuses'
 
 export async function loadRegionCutoffs(regionKey) {
   if (regionCache.has(regionKey)) return regionCache.get(regionKey);
-  const res = await fetch(`./data/cutoffs/${regionKey}.json?v=0.4.1`, { cache: 'default' });
+  const res = await fetch(`./data/cutoffs/${regionKey}.json?v=0.4.2`, { cache: 'default' });
   if (!res.ok) throw new Error(`${regionKey} 입결을 불러오지 못했어요.`);
   const data = await res.json();
   regionCache.set(regionKey, data);

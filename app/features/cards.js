@@ -5,9 +5,9 @@
  * - gradeAndAchievement: true 대학: '성취도 반영 대학' 표시
  * - 결과 공유 요약: 기본 내 등급 숫자 제외, '내 성적 포함' 스위치 + 워터마크 문구
  */
-import { getStudentData, setStudentData } from '../storage.js?v=0.4.1';
-import { fiveToNine, judge, formatRange } from '../convert.js?v=0.4.1';
-import { getOverallAvg } from './grades.js?v=0.4.1';
+import { getStudentData, setStudentData } from '../storage.js?v=0.4.2';
+import { fiveToNine, judge, formatRange } from '../convert.js?v=0.4.2';
+import { getOverallAvg } from './grades.js?v=0.4.2';
 
 export const MAX_CARDS = 6;
 

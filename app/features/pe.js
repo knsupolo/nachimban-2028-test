@@ -4,7 +4,7 @@
  * - 종목별 준비 가이드 초안 ('초안 · 운용샘 감수 전' 배지)
  * - 내 실기 기록 기기 저장(dpa.student.pe)
  */
-import { getStudentData, setStudentData } from '../storage.js?v=0.4.1';
+import { getStudentData, setStudentData } from '../storage.js?v=0.4.2';
 
 export const PE_EVENT_UNITS = {
   '제자리멀리뛰기': 'cm',
