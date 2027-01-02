@@ -1,7 +1,7 @@
 /**
  * 2028 내 입시 나침반 — 계열·전공 탐색 (majors.js)
  */
-import { getStudentData } from '../storage.js?v=0.5.0';
+import { getStudentData } from '../storage.js?v=0.6.0-menu1';
 
 let selectedFieldId = 'engineering';
 

@@ -1,11 +1,11 @@
 /**
  * 2028 내 입시 나침반 — 체대 입시 바이블 & 실기 기록 (pe.js)
  * - 종목·반영 비율·공식 링크가 확인된 행만 수록 (pe.json, '예상' 표시)
- * - 종목별 준비 가이드 초안 ('초안 · 운용샘 감수 전' 배지)
+ * - 종목별 공식 배점표는 별도 모듈에서 주입
  * - 내 실기 기록 기기 저장(dpa.student.pe)
  */
-import { getStudentData, setStudentData } from '../storage.js?v=0.5.0';
-import { renderPeExamView } from './pe_exam.js?v=0.5.0';
+import { getStudentData, setStudentData } from '../storage.js?v=0.6.0-menu1';
+import { renderPeExamView } from './pe_exam.js?v=0.6.0-menu1';
 
 export const PE_EVENT_UNITS = {
   '제자리멀리뛰기': 'cm',
@@ -32,7 +32,8 @@ export function filterPeItems(items, query, region, roundFilter) {
 let peQuery = '';
 let peRegion = '전체';
 let peRound = '전체';
-let peTab = 'univs'; // 'univs' | 'guides' | 'records'
+let peTab = 'univs';
+export function setPeTab(tab) { if (['univs','guides','records','exam'].includes(tab)) peTab=tab; }
 
 export function renderPeRecordsView(root, ctx) {
   const { escapeHtml, showToast } = ctx;
@@ -118,12 +119,11 @@ export function renderPeView(root, ctx) {
   const { escapeHtml, peData } = ctx;
   const profile = getStudentData('profile');
   const items = peData?.items || [];
-  const guides = peData?.guides || [];
-  const roadmap = peData?.roadmap || [];
   const regions = ['전체', ...new Set(items.map((x) => x.region).filter(Boolean))];
 
   const filtered = filterPeItems(items, peQuery, peRegion, peRound);
-  const shown = filtered.slice(0, 60);
+  const shown = filtered;
+  const groups = [...new Set(shown.map(it=>it.region||'지역 미분류'))];
 
   root.innerHTML = `
     <div class="notice-bar">${escapeHtml(peData?.notice || '실기 실력이 비슷하면 내신·수능이 결과를 갈라요.')}</div>
@@ -156,34 +156,7 @@ export function renderPeView(root, ctx) {
   }
 
   if (peTab === 'guides') {
-    body.innerHTML = `
-      <div class="list-stack">
-        ${guides
-          .map(
-            (g) => `
-          <article class="card">
-            <div class="card-head">
-              <h3 class="card-title">${escapeHtml(g.name)} (${escapeHtml(g.unit)})</h3>
-              <span class="badge">${escapeHtml(g.status)}</span>
-            </div>
-            <div class="muted" style="font-size:0.86rem;"><strong>쓰이는 체력 요소:</strong> ${escapeHtml(g.element)}</div>
-            <div class="preview-result"><strong>연습 팁</strong><span>${escapeHtml(g.practice)}</span></div>
-            <div class="muted" style="font-size:0.84rem;">주의·부상 예방: ${escapeHtml(g.caution)}</div>
-          </article>`
-          )
-          .join('')}
-      </div>
-      <section class="card">
-        <h3 class="card-title">1년 준비 로드맵</h3>
-        <div class="list-stack">
-          ${roadmap
-            .map(
-              (r) => `<div class="row-item"><div><strong>${escapeHtml(r.month)}</strong> · ${escapeHtml(r.text)}</div></div>`
-            )
-            .join('')}
-        </div>
-      </section>
-    `;
+    body.innerHTML = `<div class="notice-bar">대학별 공식 실기 배점표는 항목을 펼쳐서 확인하세요. 2027학년도 공식 사례와 2028학년도 확정 기준은 달라요.</div>`;
     return;
   }
 
@@ -209,12 +182,12 @@ export function renderPeView(root, ctx) {
           </select>
         </div>
       </div>
-      <div class="card-foot">검색 결과 ${filtered.length}건 중 ${shown.length}건 표시 (공식 링크 확인 행만 수록)</div>
+      <div class="card-foot">검색 결과 ${filtered.length}건 · 지역별로 펼쳐 보기 (공식 링크 확인 행만 수록)</div>
     </section>
 
     <div class="list-stack">
       ${shown.length
-        ? shown
+        ? groups.map(group=>`<details class="card" ${peQuery||peRegion!=='전체'?'open':''}><summary><strong>${escapeHtml(group)} · ${shown.filter(it=>(it.region||'지역 미분류')===group).length}개 전형</strong> (펼쳐 보기)</summary><div class="list-stack">${shown.filter(it=>(it.region||'지역 미분류')===group)
             .map(
               (it) => `
           <article class="card">
@@ -228,10 +201,10 @@ export function renderPeView(root, ctx) {
             <div class="muted" style="font-size:0.88rem;"><strong>반영 비율:</strong> ${escapeHtml(it.ratio)}</div>
             <div class="preview-result"><span class="muted" style="font-size:0.78rem;">실기 종목</span><span>${escapeHtml(it.events)}</span></div>
             <div class="muted" style="font-size:0.84rem;">수능최저: ${escapeHtml(it.csat)} · 모집인원: ${escapeHtml(it.quota)}</div>
-            <div class="card-foot">${escapeHtml(it.year)}학년도 · 배점표는 모집요강 발표 후 업데이트 · 확인 ${escapeHtml(it.checked)}</div>
+            <div class="card-foot">${escapeHtml(it.year)}학년도 · 확인 ${escapeHtml(it.checked)} · ${ /^https:\/\//i.test(it.url||'') ? `<a href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer">공식 자료 ↗</a>` : '공식 링크 확인 필요'}</div>
           </article>`
             )
-            .join('')
+            .join('')}</div></details>`).join('')
         : '<section class="card"><p class="muted">검색 조건에 맞는 전형이 없어요.</p></section>'}
     </div>
   `;

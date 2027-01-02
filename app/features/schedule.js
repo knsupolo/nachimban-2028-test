@@ -1,7 +1,7 @@
 /**
  * 2028 내 입시 나침반 — D-day · 공식 입시 일정 · 내 일정 · 겹침 경고 · .ics 내보내기
  */
-import { getStudentData, setStudentData } from '../storage.js?v=0.5.0';
+import { getStudentData, setStudentData } from '../storage.js?v=0.6.0-menu1';
 
 const EVENT_TYPES = ['원서 마감', '서류 제출', '면접', '실기', '논술', '발표', '등록'];
 

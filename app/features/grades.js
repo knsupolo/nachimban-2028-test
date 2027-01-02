@@ -1,9 +1,9 @@
 /**
  * 2028 내 입시 나침반 — 내 성적 (내신 5등급·성취도 / 모의고사 9등급 / 수능최저 계산기 / 실기 탭 토글)
  */
-import { getStudentData, setStudentData } from '../storage.js?v=0.5.0';
-import { renderPeRecordsView } from './pe.js?v=0.5.0';
-import { fiveToNine, judge, gradeAvg, formatRange, r2 } from '../convert.js?v=0.5.0';
+import { getStudentData, setStudentData } from '../storage.js?v=0.6.0-menu1';
+import { renderPeRecordsView } from './pe.js?v=0.6.0-menu1';
+import { fiveToNine, gradeAvg, formatRange, r2 } from '../convert.js?v=0.6.0-menu1';
 
 export const SEMESTERS = ['1-1', '1-2', '2-1', '2-2', '3-1'];
 export const SUBJECT_GROUPS = ['국어', '수학', '영어', '사회', '과학', '기타'];
@@ -209,7 +209,7 @@ function buildTrendSvg(points) {
 let activeSubTab = 'naesin'; // 'naesin' | 'mock' | 'pe'
 let activeGroupFilter = 'all';
 let activeSem = '2-1';
-let lastCut9 = 3.9;
+let lastCut9 = null;
 let lastCond = { n: 3, k: 7, includeEnglish: true, inquiryMode: 'best1', historyMax: 4 };
 
 export function renderGradesView(root, ctx) {
@@ -240,14 +240,6 @@ export function renderGradesView(root, ctx) {
 
   if (activeSubTab === 'naesin') {
     const semRows = grades.detail?.[activeSem] || [];
-    const jRes = myRange ? judge(Number.isNaN(lastCut9) ? null : lastCut9, myRange, judgeSettings) : null;
-    const jBadgeClass =
-      jRes?.label === '안정'
-        ? 'badge-verdict-safe'
-        : jRes?.label === '적정'
-        ? 'badge-verdict-fit'
-        : 'badge-verdict-reach';
-
     root.innerHTML = `
       <div class="notice-bar">참고용, 합격 예측 아님. 원서는 선생님과 상담해요.</div>
       ${subTabsHtml}
@@ -263,7 +255,7 @@ export function renderGradesView(root, ctx) {
             <strong class="kpi-val">${overall.value != null ? overall.value.toFixed(2) : '-'}</strong>
           </div>
           <div class="kpi-box">
-            <span class="kpi-label">9등급 환산</span>
+            <span class="kpi-label">9등급 참고 범위</span>
             <strong class="kpi-val" style="font-size:1.05rem;">${myRange ? escapeHtml(formatRange(myRange)) : '-'}</strong>
           </div>
           <div class="kpi-box">
@@ -293,7 +285,7 @@ export function renderGradesView(root, ctx) {
         ${
           mode === 'simple'
             ? `
-          <p class="muted">학기별 전과목 평균등급(1.00~5.00)만 넣어도 바로 환산·판정할 수 있어요.</p>
+          <p class="muted">학기별 전과목 평균등급(1.00~5.00)을 기록하고 변화 추이를 확인해요.</p>
           <div class="sem-grid">
             ${SEMESTERS.map(
               (sem) => `
@@ -380,24 +372,22 @@ export function renderGradesView(root, ctx) {
 
       <section class="card">
         <div class="card-head">
-          <h3 class="card-title">입결 9등급 컷 비교 체험</h3>
-          <span class="badge">확정</span>
+          <h3 class="card-title">과거 9등급 입결 참고</h3>
+          <span class="badge">참고 · 예측 아님</span>
         </div>
         <div class="field">
-          <label for="quick-cut9">비교할 입결 9등급 컷 (1.00~9.00, 예: 3.90)</label>
-          <input id="quick-cut9" type="number" step="0.01" min="1" max="9" value="${escapeHtml(lastCut9)}" inputmode="decimal" />
+          <label for="quick-cut9">공식 과거 입결의 내신 9등급 컷 (1.00~9.00)</label>
+          <input id="quick-cut9" type="number" step="0.01" min="1" max="9" placeholder="예: 3.90" value="${escapeHtml(lastCut9 ?? '')}" inputmode="decimal" />
         </div>
-        <button id="btn-check-cut" class="btn" type="button">판정 확인</button>
+        <button id="btn-check-cut" class="btn" type="button">참고 수치 표시</button>
         <div class="preview-result">
           ${
-            jRes
-              ? `<div>판정: <span class="badge ${jBadgeClass}">${escapeHtml(jRes.label)}</span>
-                ${jRes.d != null ? `<span class="muted"> (차이 ${jRes.d > 0 ? '+' : ''}${jRes.d.toFixed(2)})</span>` : ''}
-                ${jRes.note ? ` <span class="text-accent">${escapeHtml(jRes.note)}</span>` : ''}</div>`
-              : '<span class="muted">내신 평균등급을 먼저 입력하면 판정이 표시돼요.</span>'
+            myRange && lastCut9!=null
+              ? `<div><strong>내신 9등급 참고 범위</strong> ${escapeHtml(formatRange(myRange))}<br><strong>직접 입력한 과거 컷</strong> ${escapeHtml(lastCut9.toFixed(2))}<br><span class="muted">서로 다른 기준이므로 합격 여부를 판정하거나 직접 비교할 수 없어요.</span></div>`
+              : '<span class="muted">내신과 공식 과거 컷을 입력하면 참고 수치만 표시해요.</span>'
           }
         </div>
-        <div class="card-foot">출처: 경기도교육청 수시NAVI · 전수조사 자료가 아니므로 고교 특성에 따라 차이가 있을 수 있어요.</div>
+        <div class="card-foot">참고 범위 출처: 경기도교육청 수시NAVI · 공식 2028 등급 환산 기준이 아니며 합격선 예측에 쓰지 않아요.</div>
       </section>
     `;
 
@@ -494,7 +484,7 @@ export function renderGradesView(root, ctx) {
       <section class="card">
         <div class="card-head">
           <h3 class="card-title">수능최저 계산기</h3>
-          <span class="badge">확정</span>
+          <span class="badge">참고 · 예측 아님</span>
         </div>
         <p class="muted">${latestMock ? `최근 회차 기준: ${escapeHtml(latestMock.name)} (${escapeHtml(latestMock.date)})` : '아래에서 모의고사 회차를 추가해 주세요.'}</p>
         <div class="form-2col">
