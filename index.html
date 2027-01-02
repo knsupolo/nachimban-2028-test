@@ -26,12 +26,51 @@
         }
       })();
     </script>
+    <script>
+      // iOS Safari: avoid keyboard-triggered auto zoom, without disabling ordinary pinch zoom.
+      // Preserve intentional zoom; restore the original viewport as soon as input ends.
+      (() => {
+        const ios = /iP(?:hone|ad|od)/i.test(navigator.userAgent) ||
+          (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const viewport = document.querySelector('meta[name="viewport"]');
+        if (!ios || !viewport) return;
+        const initial = viewport.content;
+        const editingViewport = initial + ', maximum-scale=1.0';
+        const field = node => node instanceof Element && node.closest(
+          'textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=hidden]):not([type=range]):not([type=color]), [contenteditable=true]'
+        );
+        let cleanup;
+        const restore = () => {
+          clearTimeout(cleanup);
+          if (viewport.content === editingViewport) viewport.content = initial;
+        };
+        const prepare = target => {
+          const el = field(target);
+          if (!el || el.disabled || el.readOnly || (window.visualViewport?.scale || 1) > 1.02) return;
+          if (viewport.content === initial) viewport.content = editingViewport;
+          clearTimeout(cleanup);
+          cleanup = setTimeout(() => {
+            if (!field(document.activeElement)) restore();
+          }, 900);
+        };
+        document.addEventListener('touchstart', e => prepare(e.target), {capture: true, passive: true});
+        document.addEventListener('pointerdown', e => {
+          if (e.pointerType !== 'touch') prepare(e.target);
+        }, true);
+        document.addEventListener('focusin', e => prepare(e.target), true);
+        document.addEventListener('focusout', () => {
+          clearTimeout(cleanup);
+          cleanup = setTimeout(() => { if (!field(document.activeElement)) restore(); }, 0);
+        }, true);
+        window.addEventListener('pagehide', restore);
+      })();
+    </script>
     <!-- 첫 페인트부터 인증 화면만 노출: 외부 CSS/JS가 늦더라도 잠금 유지 -->
     <style>
       .hidden { display: none !important; }
       body.auth-locked > :not(#auth-overlay):not(script) { display: none !important; }
     </style>
-    <link rel="stylesheet" href="./app/theme.css?v=0.6.0-menu1" />
+    <link rel="stylesheet" href="./app/theme.css?v=0.6.0-menu1-zoomfix" />
     <link rel="stylesheet" href="./app/guidebook.css?v=0.6.0-menu1" />
   </head>
   <body class="auth-locked">
