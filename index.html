@@ -2,7 +2,7 @@
 <html lang="ko" data-theme="char-d" data-font-size="normal">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
     <meta name="theme-color" content="#F1E4FC" />
     <meta name="apple-mobile-web-app-title" content="입시나침반" />
     <title>2028 내 입시 나침반</title>
@@ -31,8 +31,8 @@
       .hidden { display: none !important; }
       body.auth-locked > :not(#auth-overlay):not(script) { display: none !important; }
     </style>
-    <link rel="stylesheet" href="./app/theme.css?v=0.5.1" />
-    <link rel="stylesheet" href="./app/guidebook.css?v=0.5.2-guide1" />
+    <link rel="stylesheet" href="./app/theme.css?v=0.6.0-menu1" />
+    <link rel="stylesheet" href="./app/guidebook.css?v=0.6.0-menu1" />
   </head>
   <body class="auth-locked">
     <!-- 카톡/인앱 브라우저 외부 열기 안내 배너 -->
@@ -56,7 +56,7 @@
       <main id="view-root" class="main-content" aria-live="polite"></main>
     </div>
 
-    <!-- 하단 탭 5개 (기획안 v2 기준: 홈 · 내 성적 · 탐색 · 연습 · 사전) -->
+    <!-- 하단 탭 5개 (기획안 v2 기준: 홈 · 내 성적 · 대학 탐색 · 지원 계획 · 입시 일정) -->
     <nav class="tab-bar" aria-label="주요 메뉴">
       <div class="tab-bar-inner">
         <button class="tab-btn" type="button" data-nav="home" data-route="home" aria-current="page">
@@ -69,18 +69,20 @@
         </button>
         <button class="tab-btn" type="button" data-nav="explore" data-route="explore">
           <span class="tab-icon" aria-hidden="true">🧭</span>
-          <span>탐색</span>
+          <span>대학 탐색</span>
         </button>
         <button class="tab-btn" type="button" data-nav="practice" data-route="practice">
           <span class="tab-icon" aria-hidden="true">🗂</span>
-          <span>연습</span>
+          <span>지원 계획</span>
         </button>
-        <button class="tab-btn" type="button" data-nav="dict" data-route="dict">
-          <span class="tab-icon" aria-hidden="true">📖</span>
-          <span>사전</span>
+        <button class="tab-btn" type="button" data-nav="schedule" data-route="schedule">
+          <span class="tab-icon" aria-hidden="true">📅</span>
+          <span>입시 일정</span>
         </button>
       </div>
     </nav>
+
+    <button id="back-to-top" type="button" class="back-to-top hidden" aria-label="맨 위로 이동">↑</button>
 
     <!-- 첫 실행 온보딩 (1장) -->
     <div id="onboarding-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
@@ -169,6 +171,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./app/core.js?v=0.5.2-guide1"></script>
+    <script type="module" src="./app/core.js?v=0.6.0-menu1"></script>
   </body>
 </html>
