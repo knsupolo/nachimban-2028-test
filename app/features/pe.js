@@ -70,16 +70,17 @@ export function renderPeRecordsView(root, ctx) {
       <div class="list-stack">
         ${
           records.length
-            ? [...records]
-                .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+            ? records
+                .map((record, originalIndex) => ({ record, originalIndex }))
+                .sort((a, b) => (b.record.date || '').localeCompare(a.record.date || ''))
                 .map(
-                  (r, idx) => `
+                  ({ record: r, originalIndex }) => `
                 <div class="row-item">
                   <div>
                     <strong>${escapeHtml(r.event)} · ${escapeHtml(r.value)}${escapeHtml(r.unit || '')}</strong><br />
                     <span class="muted" style="font-size:0.82rem;">${escapeHtml(r.date)}</span>
                   </div>
-                  <button class="icon-btn" type="button" data-del-pe="${idx}">삭제</button>
+                  <button class="icon-btn" type="button" data-del-pe="${originalIndex}">삭제</button>
                 </div>`
                 )
                 .join('')

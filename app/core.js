@@ -24,14 +24,14 @@ import {
 import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.5.0';
 import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.5.0';
 import { renderDictView } from './features/dict.js?v=0.5.0';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.5.0';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.5.1';
 import { renderGuideView } from './features/guide.js?v=0.5.0';
 import { renderQuizView } from './features/quiz.js?v=0.5.0';
 import { renderCardsView } from './features/cards.js?v=0.5.0';
 import { renderMajorsView } from './features/majors.js?v=0.5.0';
 import { renderCutoffsView } from './features/cutoffs.js?v=0.5.0';
-import { renderInterviewView, isInterviewAudioBusy } from './features/interview.js?v=0.5.1-ui3';
-import { renderPeView } from './features/pe.js?v=0.5.0';
+import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.5.1';
+import { renderPeView } from './features/pe.js?v=0.5.1';
 import { renderCharacterMenu, renderCharacterHero, isCharacterTheme, openCharacterShortcut, installStudentPageEnhancements } from './character-menu.js?v=0.5.1-ui2';
 
 let accessGranted = false;
@@ -123,7 +123,9 @@ function getFeatureCtx() {
 export function navigate(route, push = true) {
   if (!accessGranted) return;
   const valid = ['home', 'grades', 'explore', 'practice', 'dict', 'schedule', 'settings'];
-  state.route = valid.includes(route) ? route : 'home';
+  const next = valid.includes(route) ? route : 'home';
+  if (next !== 'practice' || state.practiceSub !== 'interview') leaveInterviewView();
+  state.route = next;
   if (location.hash !== `#${state.route}`) {
     if (push) history.pushState({ route: state.route }, '', `#${state.route}`);
     else history.replaceState({ route: state.route }, '', `#${state.route}`);
@@ -288,6 +290,8 @@ async function renderExplore(root) {
 }
 
 function renderPractice(root) {
+  if (state.practiceSub === 'interview' && isInterviewViewActive(root.querySelector('#practice-body'))) return;
+  if (state.practiceSub !== 'interview') leaveInterviewView();
   const tabsHtml = `
     <div class="chip-row" role="tablist" aria-label="연습 메뉴">
       <button class="chip-btn ${state.practiceSub === 'quiz' ? 'active' : ''}" type="button" data-pr="quiz">자가 진단</button>
@@ -299,6 +303,8 @@ function renderPractice(root) {
   root.innerHTML = `${tabsHtml}<div id="practice-body" class="list-stack"></div>`;
   root.querySelectorAll('[data-pr]').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (state.practiceSub === btn.dataset.pr) return;
+      if (state.practiceSub === 'interview') leaveInterviewView();
       state.practiceSub = btn.dataset.pr;
       renderPractice(root);
     });
@@ -798,7 +804,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.5.1-ui3').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.5.1').catch(() => {});
   }
 }
 
