@@ -1,9 +1,9 @@
 {
-  "version": 1,
-  "updated": "2027-01-01",
+  "version": 2,
+  "updated": "2027-01-02",
   "admissionYear": 2027,
   "badge": "진로 확장 · 참고용",
-  "notice": "체대 진학 후 체육교사(중등 임용시험)를 꿈꾸는 친구들을 위한 참고용 안내예요. 시·도교육청 공고에서 직접 확인된 항목만 적고, 미확인 값은 '확인 필요'로 비워 두었어요.",
+  "notice": "체대 진학 후 중등 체육교사 진로를 알아보는 참고용 안내입니다. 2027학년도 임용과 2028학년도 대학입시는 다른 시험입니다. 교육청 공식 확인 항목만 표시하고 나머지는 확인 필요로 남겼어요.",
   "overviewSteps": [
     {
       "step": "1. 교직 이수·사범대",
@@ -11,19 +11,19 @@
     },
     {
       "step": "2. 시행계획 공고·접수",
-      "desc": "매년 9월 말~10월 초 시·도교육청 공고, 10월 중 온라인 교직원 채용 접수"
+      "desc": "시·도교육청 사전예고 및 시행계획 확인 후 온라인 접수. 일정과 선발 인원은 해당 학년도 본공고가 우선입니다."
     },
     {
       "step": "3. 제1차 필기시험",
-      "desc": "11월 말 시행 · 교육학(20점) + 전공 체육(80점), 공립 선발인원 1.5배수 선발"
+      "desc": "제1차 필기시험(교육학·전공 및 한국사능력검정 대체 확인). 배점·선발배수는 공고 확인."
     },
     {
       "step": "4. 제2차 실기·수업·면접",
-      "desc": "이듬해 1월 시행 · 체육 실기평가 + 수업실연 + 교직적성 심층면접"
+      "desc": "제1차 합격 후 실기평가, 수업실연, 교직적성 심층면접 등 지역별 시험 실시."
     },
     {
       "step": "5. 최종 합격자 발표",
-      "desc": "이듬해 2월 초 최종 발표 및 신규 임용 연수"
+      "desc": "최종 합격자 발표와 임용 서류 제출·연수 일정은 시·도교육청 공고 확인."
     }
   ],
   "regions": [
@@ -49,15 +49,15 @@
       "group": "수도권",
       "year": 2027,
       "status": "일부 확인",
-      "schedule": "공고 2026-09-30 · 접수 10-12~10-16 · 1차 11-28 · 2차 실기 2027-01-14 · 수업실연 01-20 · 면접 01-21",
+      "schedule": "공고 2026-09-30 · 접수 10-12~10-16 · 1차 11-28 · 2차 실기 2027-01-14 · 수업·면접 01-20~21",
       "events": null,
       "scoring": "1차 1.5배수 선발 (세부 실기 배점 확인 필요)",
-      "to": null,
+      "to": "공립 체육 137명 (일반 127명 · 장애 10명)",
       "competition": null,
       "cutoff": null,
-      "source": "2027학년도 경기도 중등 임용 보도·일정 안내 (체육 세부 원문 확인 필요)",
-      "url": "https://www.jungannews.com/news/article.html?no=942659",
-      "checked": "2027-01-01"
+      "source": "경기도교육청 2027학년도 시행계획 보도자료 및 선발 예정표 (2026.09.30.)",
+      "url": "https://www.goe.go.kr/goe/na/ntt/selectNttInfo.do?nttSn=2375830",
+      "checked": "2027-01-02"
     },
     {
       "id": "incheon",
@@ -65,15 +65,15 @@
       "group": "수도권",
       "year": 2027,
       "status": "일부 확인",
-      "schedule": "원서접수 2026-10-12~ (2차 체육 실기 구기종목 선정 결과 2026-12-02 공고)",
+      "schedule": "1차 합격·2차 시행계획 2026-12-29 공고 · 실기 2027-01-14 · 수업·면접 세부 공고 확인",
       "events": null,
       "scoring": null,
       "to": null,
       "competition": null,
       "cutoff": null,
-      "source": "인천광역시교육청 교원임용시험안내 게시판",
-      "url": "https://www.ice.go.kr/ice/na/ntt/selectNttInfo.do?nttSn=3390320&mi=12237&bbsAllView=Y&bbsAllTy=exam",
-      "checked": "2027-01-01"
+      "source": "인천광역시교육청 공고 제2026-536호 (제1차 합격자 및 제2차 시행계획)",
+      "url": "https://www.ice.go.kr/upload/ice/na/bbs_1777/2026/12/a496db1599e94754835588dc18ba2990.pdf#page=7",
+      "checked": "2027-01-02"
     },
     {
       "id": "busan",
@@ -81,15 +81,15 @@
       "group": "영남권",
       "year": 2027,
       "status": "일부 확인",
-      "schedule": "접수 2026-10-12~10-16 · 1차 11-28(발표 12-29) · 2차 실기 2027-01-14 · 수업·면접 01-20~21 · 최종 02-05",
+      "schedule": "2026-08-05 사전예고: 접수 10-12~10-16 · 1차 11-28 예정 (본공고·2차 일정 확인 필요)",
       "events": null,
       "scoring": null,
       "to": null,
       "competition": null,
       "cutoff": null,
-      "source": "2027학년도 부산광역시교육청 중등 임용 일정 안내 (전체 공립 356명, 체육 세부 확인 필요)",
-      "url": "https://nuriilbo.com/news/article.html?no=917752",
-      "checked": "2027-01-01"
+      "source": "부산광역시교육청 2027학년도 임용시험 사전예고 보도자료 (2026.08.05.)",
+      "url": "https://www.pen.go.kr/main/na/ntt/selectNttInfo.do?mi=30397&nttSn=1177172",
+      "checked": "2027-01-02"
     },
     {
       "id": "daegu",
@@ -176,16 +176,17 @@
       "region": "강원특별자치도교육청",
       "group": "강원권",
       "year": 2027,
-      "status": "공고 확인 필요",
-      "schedule": null,
+      "status": "일부 확인",
+      "schedule": "1차 합격·2차 시행계획 2026-12-29 공고 · 실기 2027-01-14 · 수업실연 01-20 · 심층면접 01-21",
       "events": null,
       "scoring": null,
-      "to": null,
+      "to": "공립 체육 15명",
       "competition": null,
       "cutoff": null,
-      "source": "확인 필요",
-      "url": "",
-      "checked": "2027-01-01"
+      "source": "강원특별자치도교육청 제1차 합격자·제2차 시행계획 보도자료 (2026.12.29.)",
+      "url": "https://www.gwe.go.kr/promotion/bbs/view.do?bbsSn=59021&key=m2611029338660",
+      "checked": "2027-01-02",
+      "firstPass": "공립 체육 1차 합격 23명 (응시자 수와 다름)"
     },
     {
       "id": "chungbuk",
@@ -272,16 +273,16 @@
       "region": "경상남도교육청",
       "group": "영남권",
       "year": 2027,
-      "status": "공고 확인 필요",
-      "schedule": null,
+      "status": "일부 확인",
+      "schedule": "공고 2026-09-30 · 접수 10-12~10-16 · 1차 11-28 · 합격 발표 12-29 · 실기 2027-01-14 · 수업·면접 01-20~21 · 최종 02-05",
       "events": null,
       "scoring": null,
       "to": null,
       "competition": null,
       "cutoff": null,
-      "source": "확인 필요",
-      "url": "",
-      "checked": "2027-01-01"
+      "source": "경상남도교육청 2027학년도 공·사립 중등교사 임용 시행계획 공고 (2026.09.30.)",
+      "url": "https://www.gne.go.kr/user/bbs/BD_selectBbs.do?q_bbsDocNo=20260930100015957&q_bbsSn=1251",
+      "checked": "2027-01-02"
     },
     {
       "id": "jeju",
