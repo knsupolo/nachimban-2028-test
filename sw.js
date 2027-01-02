@@ -2,14 +2,14 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v17-menu1-class-zoomfix / 검수판 dpa-test-data-v17-menu1-class-zoomfix)만 관리하며 학생 기록과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v18-menu1-class-navfix / 검수판 dpa-test-data-v18-menu1-class-navfix)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  * - 권역별 입결(cutoffs/*.json)은 사용자가 탭을 열 때 지연 로딩·캐시
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
 const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
 const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
-const CACHE_NAME = `${CACHE_PREFIX}v17-menu1-class-zoomfix`;
+const CACHE_NAME = `${CACHE_PREFIX}v18-menu1-class-navfix`;
 
 const APP_SHELL = [
   './',
@@ -22,7 +22,7 @@ const APP_SHELL = [
   './app/config.js?v=0.6.0-menu1',
   './app/core.js?v=0.6.0-menu1',
   './app/theme.css?v=0.6.0-menu1-zoomfix',
-  './app/guidebook.css?v=0.6.0-menu1',
+  './app/guidebook.css?v=0.6.0-menu1-navfix',
   './app/guidebook.js?v=0.6.0-menu1',
   './app/theme.js?v=0.6.0-menu1',
   './app/character-menu.js?v=0.6.0-menu1',
