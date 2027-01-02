@@ -5,7 +5,7 @@
  * - JSON에는 9등급 원값(p50·p70)만 두고, 5등급 환산값은 실시간 계산 + '(보간)' 표시
  */
 import { nineToFive, formatG5 } from '../convert.js?v=0.6.0-menu1';
-import { requestPrivateMetadata, requestPrivatePage, reopenPrivateLogin } from '../auth.js?v=0.6.0-menu1';
+import { requestPrivateMetadata, requestPrivatePage, reopenPrivateLogin, registerClassInviteLink } from '../auth.js?v=0.6.0-guide4';
 
 const regionCache = new Map();
 let activeRegion = 'capital';
@@ -38,9 +38,13 @@ let resultRound='susi', campusFilter='all', trackFilter='all', disclosedFilter='
 let page=0;
 const PAGE_SIZE=24;
 const serials=new WeakMap();
-export function setCutoffQuery(query='') {
+export function setCutoffQuery(query='', filters) {
   cutoffSearch=String(query??'').trim();
-  if(cutoffSearch) {activeRegion='all';mode='cutoffs';campusFilter='all';trackFilter='all';}
+  if(cutoffSearch || filters) {
+    activeRegion=filters?.region || 'all';
+    mode='cutoffs';campusFilter='all';trackFilter='all';disclosedFilter='all';
+  }
+  if(filters?.round === 'susi' || filters?.round === 'jeongsi') resultRound=filters.round;
   page=0;
 }
 export async function loadResultArchiveIndex() {
@@ -88,8 +92,22 @@ export async function renderCutoffsView(root,ctx) {
   try{index=await loadResultArchiveIndex();}catch(err){
     if(alive()){
       const label=err.code==='invite_required'?'선생님이 공유한 학급 전용 링크로 처음 한 번 열어 주세요.':err.code==='reauth_required'?'전용 입결 자료를 보려면 비밀번호 확인이 필요해요.':err.code==='pending'?'학급 입결 자료 연결을 준비하고 있어요.':'자료 연결을 확인하고 다시 열어 주세요.';
-      root.innerHTML=`<section class="card"><h3>학급 전용 입결 자료</h3><p class="muted">${label}</p><p>학생 진학지도 목적 · 한국대학교육협의회 대입정보포털 2026학년도 결과</p>${err.code==='reauth_required'?'<button class="btn" type="button" id="reauth-private-archive">비밀번호 다시 확인</button>':''}</section>`;
+      const register=err.code==='invite_required'?`<p class="muted">홈 화면에 추가한 앱이나 다른 브라우저에서는 처음 한 번만 학급 링크를 등록하면 돼요. 기존 성적·일정은 그대로 남아요.</p>
+        <form id="class-invite-register"><div class="field"><label for="class-invite-url">학급 전용 링크 붙여넣기</label><input id="class-invite-url" type="password" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="선생님이 공유한 전체 링크"></div>
+        <button class="btn btn-primary" type="submit">학급 링크 등록 및 비밀번호 확인</button><p class="muted" id="class-invite-status" role="status" aria-live="polite"></p></form>
+        <p class="muted">선생님에게 받은 링크는 다른 사람에게 공유하지 마세요.</p>`:'';
+      root.innerHTML=`<section class="card"><h3>학급 전용 입결 자료</h3><p class="muted">${label}</p><p>학생 진학지도 목적 · 한국대학교육협의회 대입정보포털 2026학년도 결과</p>${register}${err.code==='reauth_required'?'<button class="btn" type="button" id="reauth-private-archive">비밀번호 다시 확인</button>':''}</section>`;
       root.querySelector('#reauth-private-archive')?.addEventListener('click',reopenPrivateLogin);
+      const form=root.querySelector('#class-invite-register');
+      if(form)form.addEventListener('submit',e=>{
+        e.preventDefault();
+        const input=root.querySelector('#class-invite-url'),status=root.querySelector('#class-invite-status');
+        if(!input||!status)return;
+        const value=input.value;input.value=''; // remove the pasted capability immediately.
+        try{registerClassInviteLink(value)}catch(error){status.textContent=error.message;input.focus();return}
+        status.textContent='비밀번호를 다시 확인해 주세요.';
+        reopenPrivateLogin();
+      });
     }return;
   }
   if(!alive())return;

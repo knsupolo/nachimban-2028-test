@@ -2,7 +2,7 @@
  * 2028 내 입시 나침반 — 내 성적 (내신 5등급·성취도 / 모의고사 9등급 / 수능최저 계산기 / 실기 탭 토글)
  */
 import { getStudentData, setStudentData } from '../storage.js?v=0.6.0-menu1';
-import { renderPeRecordsView } from './pe.js?v=0.6.0-menu1';
+import { renderPeRecordsView } from './pe.js?v=0.6.0-guide4';
 import { fiveToNine, gradeAvg, formatRange, r2 } from '../convert.js?v=0.6.0-menu1';
 
 export const SEMESTERS = ['1-1', '1-2', '2-1', '2-2', '3-1'];
@@ -24,7 +24,7 @@ export function flattenDetailSubjects(detailMap, groupFilterId = 'all') {
   SEMESTERS.forEach((sem) => {
     const list = (detailMap && Array.isArray(detailMap[sem])) ? detailMap[sem] : [];
     list.forEach((row) => {
-      if (!filter.groups || filter.groups.includes(row.group)) {
+      if (row && (!filter.groups || filter.groups.includes(row.group))) {
         all.push({ ...row, semester: sem });
       }
     });
@@ -32,12 +32,22 @@ export function flattenDetailSubjects(detailMap, groupFilterId = 'all') {
   return all;
 }
 
+function validNumber(value, min, max, integer = false) {
+  if ((typeof value !== 'number' && typeof value !== 'string') || String(value).trim() === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= min && n <= max && (!integer || Number.isInteger(n)) ? n : null;
+}
+
+function validDetailSubjects(rows) {
+  return rows.filter(Boolean).flatMap(row => {
+    const grade = validNumber(row.grade, 1, 5, true);
+    const credit = validNumber(row.credit, 1, 10, true);
+    return grade != null && credit != null ? [{ ...row, grade, credit }] : [];
+  });
+}
+
 export function calcDetailAvg(detailMap, groupFilterId = 'all') {
-  const subjects = flattenDetailSubjects(detailMap, groupFilterId).map((x) => ({
-    grade: x.grade === '' || x.grade == null ? null : Number(x.grade),
-    credit: Number(x.credit || 0)
-  }));
-  return gradeAvg(subjects);
+  return gradeAvg(validDetailSubjects(flattenDetailSubjects(detailMap, groupFilterId)));
 }
 
 export function calcAchievementARatio(detailMap, groupFilterId = 'all') {
@@ -49,40 +59,73 @@ export function calcAchievementARatio(detailMap, groupFilterId = 'all') {
   return r2((aCount / subjects.length) * 100);
 }
 
-export function getEffectiveSemesterAvg(gradesData, sem) {
-  const detailRows = gradesData?.detail?.[sem] || [];
-  const dAvg = gradeAvg(
-    detailRows.map((x) => ({
-      grade: x.grade === '' || x.grade == null ? null : Number(x.grade),
-      credit: Number(x.credit || 0)
-    }))
-  );
-  if (dAvg != null) return { value: dAvg, source: 'detail' };
-
-  const simpleVal = gradesData?.simple?.[sem];
-  if (simpleVal !== '' && simpleVal != null) {
-    const num = Number(simpleVal);
-    if (!Number.isNaN(num) && num >= 1 && num <= 5) return { value: r2(num), source: 'simple' };
+export function getEffectiveSemesterAvg(gradesData, sem, groupFilterId = 'all') {
+  const rows = validDetailSubjects(flattenDetailSubjects({ [sem]: gradesData?.detail?.[sem] }, groupFilterId));
+  const dAvg = gradeAvg(rows);
+  if (dAvg != null) return { value: dAvg, source: 'detail', count: rows.length };
+  if (groupFilterId === 'all') {
+    const num = validNumber(gradesData?.simple?.[sem], 1, 5);
+    if (num != null) return { value: r2(num), source: 'simple', count: 1 };
   }
-  return { value: null, source: 'none' };
+  return { value: null, source: 'none', count: 0 };
+}
+
+export function summarizeGradeRecords(gradesData, groupFilterId = 'all') {
+  const detailRows = validDetailSubjects(flattenDetailSubjects(gradesData?.detail, groupFilterId));
+  const points = SEMESTERS.map(sem => ({ sem, ...getEffectiveSemesterAvg(gradesData, sem, groupFilterId) }));
+  const detailPoints = points.filter(p => p.source === 'detail');
+  // Keep each method's entire entered dataset visible, including overlapping
+  // semesters; never merge their averages or double-count into one metric.
+  const simplePoints = groupFilterId === 'all' ? SEMESTERS.flatMap(sem => {
+    const value = validNumber(gradesData?.simple?.[sem],1,5);
+    return value != null ? [{sem,value}] : [];
+  }) : [];
+  const overlap = groupFilterId === 'all' ? detailPoints.filter(p => validNumber(gradesData?.simple?.[p.sem], 1, 5) != null) : [];
+  const simpleAvg = simplePoints.length ? r2(simplePoints.reduce((sum,p)=>sum+p.value,0) / simplePoints.length) : null;
+  const detailAvg = gradeAvg(detailRows);
+  const source = simplePoints.length && detailRows.length ? 'mixed' : detailRows.length ? 'detail' : simplePoints.length ? 'simple' : 'none';
+  const value = source === 'detail' ? detailAvg : source === 'simple' ? simpleAvg : null;
+  const ach = flattenDetailSubjects(gradesData?.detail, groupFilterId).filter(x => ACHIEVEMENTS.includes(x.achievement));
+  const groups = SUBJECT_GROUPS.filter(g => g !== '기타').flatMap(name => {
+    const rows = detailRows.filter(r => r.group === name);
+    return rows.length ? [{ name, count: rows.length, value: gradeAvg(rows) }] : [];
+  }).sort((a,b)=>a.value-b.value || a.name.localeCompare(b.name));
+  const latest = points.filter(p => p.value != null).at(-1);
+  const previous = latest && points.filter(p => p.value != null && p.sem !== latest.sem).at(-1);
+  const trend = !latest || !previous ? null : {
+    latest, previous, delta: latest.source === previous.source ? r2(latest.value-previous.value) : null
+  };
+  return {
+    value, source, detailAvg, simpleAvg, detailCount:detailRows.length,
+    detailSemesters:detailPoints.length, simpleSemesters:simplePoints.length,
+    overlap:overlap.length, points, groups, trend,
+    achievementCount:ach.length, achievementA:ach.filter(x=>x.achievement==='A').length
+  };
 }
 
 export function getOverallAvg(gradesData, groupFilterId = 'all') {
-  const hasDetail = flattenDetailSubjects(gradesData?.detail, groupFilterId).some(
-    (x) => x.grade !== '' && x.grade != null && Number(x.grade) >= 1 && Number(x.grade) <= 5
-  );
-  if (hasDetail) {
-    return { value: calcDetailAvg(gradesData.detail, groupFilterId), source: 'detail' };
-  }
-  const simpleVals = SEMESTERS.map((s) => gradesData?.simple?.[s])
-    .filter((v) => v !== '' && v != null)
-    .map(Number)
-    .filter((n) => !Number.isNaN(n) && n >= 1 && n <= 5);
-  if (!simpleVals.length) return { value: null, source: 'none' };
-  return {
-    value: r2(simpleVals.reduce((a, b) => a + b, 0) / simpleVals.length),
-    source: 'simple'
-  };
+  const { value, source } = summarizeGradeRecords(gradesData, groupFilterId);
+  return { value, source };
+}
+
+const MOCK_AREAS = [['kor','국어'], ['math','수학'], ['eng','영어'], ['soc','통합사회'], ['sci','통합과학'], ['his','한국사']];
+function validMockDate(record) {
+  const d = record?.date;
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = Date.parse(d);
+  return Number.isFinite(t) && new Date(t).toISOString().slice(0,10) === d;
+}
+
+export function summarizeMocks(records) {
+  const ordered = (Array.isArray(records) ? records : []).filter(validMockDate).slice().reverse().sort((a,b)=>b.date.localeCompare(a.date));
+  const latest = ordered[0] || null;
+  const previous = latest ? ordered.find(r => r.date !== latest.date) || null : null;
+  const areas = MOCK_AREAS.map(([key,name]) => {
+    const current = validNumber(latest?.[key],1,9,true);
+    const prior = validNumber(previous?.[key],1,9,true);
+    return { name, current, prior, delta: current != null && prior != null ? current-prior : null };
+  });
+  return { latest, previous, areas };
 }
 
 /**
@@ -92,13 +135,14 @@ export function getOverallAvg(gradesData, groupFilterId = 'all') {
  */
 export function calcCsatMin(mock, cond) {
   if (!mock) return { ok: false, reason: 'no_mock', message: '모의고사 성적을 먼저 입력해 주세요.' };
-  const n = Math.max(1, Math.min(4, Number(cond.n || 3)));
-  const k = Number(cond.k || 7);
+  const n = validNumber(cond.n ?? 3,1,4,true);
+  const k = validNumber(cond.k ?? 7,1,36,true);
+  if (n == null || k == null) return { ok:false, reason:'invalid_condition', message:'영역 수와 등급 합 기준을 확인하세요.' };
   const includeEnglish = Boolean(cond.includeEnglish);
   const inquiryMode = cond.inquiryMode === 'avg2' ? 'avg2' : 'best1';
   const historyMax = Number(cond.historyMax || 0);
 
-  const hisVal = mock.his != null && mock.his !== '' ? Number(mock.his) : null;
+  const hisVal = validNumber(mock.his, 1, 9, true);
   if (historyMax > 0) {
     if (hisVal == null || hisVal > historyMax) {
       return {
@@ -110,14 +154,13 @@ export function calcCsatMin(mock, cond) {
   }
 
   const pool = [];
-  if (mock.kor != null && mock.kor !== '') pool.push({ name: '국어', val: Number(mock.kor) });
-  if (mock.math != null && mock.math !== '') pool.push({ name: '수학', val: Number(mock.math) });
-  if (includeEnglish && mock.eng != null && mock.eng !== '') {
-    pool.push({ name: '영어', val: Number(mock.eng) });
+  for (const [key,name] of MOCK_AREAS.slice(0,3)) {
+    const value = validNumber(mock[key],1,9,true);
+    if (value != null && (key !== 'eng' || includeEnglish)) pool.push({ name, val: value });
   }
 
-  const soc = mock.soc != null && mock.soc !== '' ? Number(mock.soc) : null;
-  const sci = mock.sci != null && mock.sci !== '' ? Number(mock.sci) : null;
+  const soc = validNumber(mock.soc,1,9,true);
+  const sci = validNumber(mock.sci,1,9,true);
   if (inquiryMode === 'avg2') {
     if (soc != null && sci != null) {
       pool.push({ name: '탐구평균', val: r2((soc + sci) / 2) });
@@ -148,8 +191,8 @@ export function calcCsatMin(mock, cond) {
     diff,
     picked,
     message: ok
-      ? `충족했어요! (${n}합 ${sum} ≤ ${k})`
-      : `최저까지 ${diff.toFixed(2)}등급 남았어요. (${n}합 ${sum} / 기준 ${k})`
+      ? `연습 기준 이내 (${n}합 ${sum} ≤ ${k})`
+      : `연습 기준보다 ${diff.toFixed(2)}등급 높아요. (${n}합 ${sum} / 기준 ${k})`
   };
 }
 
@@ -173,7 +216,13 @@ function buildTrendSvg(points) {
     .map((p, idx) => (p.value == null ? null : { x: padX + idx * stepX, y: toY(p.value), ...p }))
     .filter(Boolean);
 
-  const poly = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+  // Do not draw a continuous trend across gaps or between different calculation methods.
+  const segments = coords.slice(1).flatMap((c,i) => {
+    const prev = coords[i];
+    return prev.source === c.source && c.x-prev.x <= stepX+0.01
+      ? [`<line x1="${prev.x}" y1="${prev.y}" x2="${c.x}" y2="${c.y}" stroke="var(--primary)" stroke-width="2.5"/>`]
+      : [];
+  }).join('');
   const grid = [1, 2, 3, 4, 5]
     .map((g) => {
       const y = toY(g).toFixed(1);
@@ -198,7 +247,7 @@ function buildTrendSvg(points) {
 
   return `<svg viewBox="0 0 ${W} ${H}" class="trend-svg" role="img" aria-label="학기별 내신 평균 추이 그래프">
     ${grid}
-    ${coords.length > 1 ? `<polyline fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${poly}"/>` : ''}
+    ${segments}
     ${dots}
     ${labels}
   </svg>`;
@@ -212,6 +261,30 @@ let activeSem = '2-1';
 let lastCut9 = null;
 let lastCond = { n: 3, k: 7, includeEnglish: true, inquiryMode: 'best1', historyMax: 4 };
 
+function describeChange(delta) {
+  return delta === 0 ? '변화 없음' : `${Math.abs(delta).toFixed(Number.isInteger(delta)?0:2)}등급 ${delta<0?'향상':'하락'}`;
+}
+
+function matchedSearchHtml(ctx, profile, round) {
+  const esc = ctx.escapeHtml;
+  const regions = Array.isArray(ctx.admissionsIndex?.regions) ? ctx.admissionsIndex.regions : [];
+  return `<section class="card">
+    <div class="card-head"><h3 class="card-title">맞춤 대학 탐색</h3><span class="badge">관심 조건</span></div>
+    <p>가고 싶은 학과와 지역을 골라 지원 후보를 찾아보세요.</p>
+    <form id="matched-search-form" class="sub-form">
+      <div class="field"><label for="matched-query">희망 대학·학과 (선택)</label>
+        <input id="matched-query" type="search" placeholder="예: 체육교육, 컴퓨터" value="${esc(profile?.major || '')}" autocomplete="off"></div>
+      <div class="form-2col">
+        <div class="field"><label for="matched-region">희망 지역</label><select id="matched-region"><option value="all">전국</option>${regions.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="matched-round">모집 구분</label><select id="matched-round"><option value="susi" ${round==='susi'?'selected':''}>수시</option><option value="jeongsi" ${round==='jeongsi'?'selected':''}>정시</option></select></div>
+      </div>
+      <button class="btn btn-primary" type="submit">관심 조건으로 대학 찾아보기</button>
+    </form>
+    <p class="muted" style="font-size:.84rem;">2026 실제 입결은 별도 참고자료예요. 내신 5등급·수능 9등급을 과거 입결에 직접 대입해 합격 가능성을 계산하지 않아요. 성적은 검색 서버로 전송하지 않아요.</p>
+    <p><a href="https://www.adiga.kr/" target="_blank" rel="noopener noreferrer">대입정보포털에서 2028 전형 확인 ↗</a></p>
+  </section>`;
+}
+
 export function renderGradesView(root, ctx) {
   const { escapeHtml, showToast, conversion, judgeSettings } = ctx;
   const profile = getStudentData('profile');
@@ -221,14 +294,11 @@ export function renderGradesView(root, ctx) {
   if (activeSubTab === 'pe' && !profile.isPe) activeSubTab = 'naesin';
 
   const mode = grades.mode === 'detail' ? 'detail' : 'simple';
-  const overall = getOverallAvg(grades, activeGroupFilter);
-  const aRatio = calcAchievementARatio(grades.detail, activeGroupFilter);
+  const overall = summarizeGradeRecords(grades, activeGroupFilter);
+  const aRatio = overall.achievementCount ? r2(overall.achievementA/overall.achievementCount*100) : null;
   const myRange = overall.value != null && conversion ? fiveToNine(overall.value, conversion) : null;
 
-  const semPoints = SEMESTERS.map((sem) => {
-    const eff = getEffectiveSemesterAvg(grades, sem);
-    return { sem, value: eff.value, source: eff.source };
-  });
+  const semPoints = overall.points;
 
   const subTabsHtml = `
     <div class="seg-tabs" role="tablist" aria-label="성적 구분">
@@ -246,31 +316,31 @@ export function renderGradesView(root, ctx) {
 
       <section class="card">
         <div class="card-head">
-          <h3 class="card-title">내신 요약</h3>
-          <span class="badge">${overall.source === 'detail' ? '상세 계산' : overall.source === 'simple' ? '간편 평균' : '미입력'}</span>
+          <h3 class="card-title">내 성적 분석 · 내신</h3>
+          <span class="badge">${overall.source === 'detail' ? '상세 계산' : overall.source === 'simple' ? '간편 평균' : overall.source === 'mixed' ? '별도 계산' : '미입력'}</span>
         </div>
-        <div class="kpi-row">
-          <div class="kpi-box">
-            <span class="kpi-label">평균 등급</span>
-            <strong class="kpi-val">${overall.value != null ? overall.value.toFixed(2) : '-'}</strong>
-          </div>
-          <div class="kpi-box">
-            <span class="kpi-label">9등급 참고 범위</span>
-            <strong class="kpi-val" style="font-size:1.05rem;">${myRange ? escapeHtml(formatRange(myRange)) : '-'}</strong>
-          </div>
-          <div class="kpi-box">
-            <span class="kpi-label">성취도 A 비율</span>
-            <strong class="kpi-val">${aRatio != null ? `${aRatio.toFixed(1)}%` : '-'}</strong>
-          </div>
+        <div class="kpi-row" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div class="kpi-box"><span class="kpi-label">상세 학점 가중 평균 · 5등급</span><strong class="kpi-val">${overall.detailAvg?.toFixed(2) ?? '-'}</strong><small class="muted">${overall.detailSemesters}학기 · ${overall.detailCount}과목</small></div>
+          <div class="kpi-box"><span class="kpi-label">간편 학기 평균 · 5등급</span><strong class="kpi-val">${overall.simpleAvg?.toFixed(2) ?? '-'}</strong><small class="muted">${overall.simpleSemesters}학기</small></div>
         </div>
+        ${overall.source === 'mixed' ? '<p class="muted">간편·상세 기록은 계산 기준이 달라 하나의 평균으로 합치지 않아요.</p>' : ''}
+        ${overall.overlap ? '<p class="muted">간편과 상세가 같은 학기에 있으면 추이 그래프는 입력된 상세 과목을 우선 표시해요. 두 계산 결과는 위에 각각 표시합니다. 일부 과목만 등록했다면 학기 전체 평균이 아니에요.</p>' : ''}
         ${buildTrendSvg(semPoints)}
+        <p class="muted" style="font-size:.84rem;">${semPoints.filter(p=>p.value!=null).map(p=>`${p.sem}: ${p.source==='detail'?'상세 '+p.count+'과목':'간편'}`).join(' · ') || '등급을 입력하면 분석할 수 있어요.'}</p>
+        ${overall.trend ? `<p><strong>최근 변화</strong> · ${overall.trend.previous.sem} → ${overall.trend.latest.sem}: ${overall.trend.delta==null?'간편·상세 방식이 달라 직접 비교하지 않아요.':describeChange(overall.trend.delta)}</p>` : '<p class="muted">두 학기 이상 입력하면 최근 변화를 확인할 수 있어요.</p>'}
+        ${overall.groups.length ? `<div class="list-stack">
+          ${overall.groups.length>1 && overall.groups[0].value<overall.groups.at(-1).value ? `<p><strong>강점 교과</strong> ${overall.groups.filter(g=>g.value===overall.groups[0].value).map(g=>g.name).join('·')} · <strong>집중할 교과</strong> ${overall.groups.filter(g=>g.value===overall.groups.at(-1).value).map(g=>g.name).join('·')}</p>` : '<p class="muted">입력 교과 간 강점·보완 구분에 필요한 차이가 부족해요.</p>'}
+          ${overall.groups.map(g=>`<div class="row-item"><span>${g.name} <small class="muted">(${g.count}과목)</small></span><strong>${g.value.toFixed(2)}등급</strong></div>`).join('')}
+          <p class="muted" style="font-size:.84rem;">입력한 상세 과목의 학점 가중 평균 비교예요. 과목 구성에 따라 달라질 수 있어요.</p>
+        </div>` : '<p class="muted">상세 과목을 입력하면 교과별 강점과 보완점을 확인할 수 있어요.</p>'}
+        <p><strong>성취도 A 비율</strong> · ${aRatio != null ? `${aRatio.toFixed(1)}% (${overall.achievementA}/${overall.achievementCount}과목)` : '미입력'}</p>
         <div class="field">
           <label for="group-filter">상세 반영 교과 조합</label>
           <select id="group-filter">
             ${GROUP_FILTERS.map((g) => `<option value="${g.id}" ${activeGroupFilter === g.id ? 'selected' : ''}>${g.label}</option>`).join('')}
           </select>
         </div>
-        <p class="muted" style="font-size:0.84rem;">대학마다 반영 교과와 성취도 반영 방식이 달라요. 성취도만 있는 과목은 평균에서 빠져요.</p>
+        <p class="muted" style="font-size:0.84rem;">입력한 기록에 한한 분석이에요. 낮은 등급 숫자가 더 좋은 성적이며, 대학별 반영식이 아니에요. 성취도만 있는 과목은 평균에서 제외합니다. 상세 교과 조합을 고르면 간편 평균은 비교하지 않아요.</p>
       </section>
 
       <section class="card">
@@ -370,7 +440,9 @@ export function renderGradesView(root, ctx) {
         }
       </section>
 
+      ${matchedSearchHtml(ctx, profile, 'susi')}
       <section class="card">
+        <details class="opt-details"><summary>과거 9등급 참고 범위 (선택)</summary>
         <div class="card-head">
           <h3 class="card-title">과거 9등급 입결 참고</h3>
           <span class="badge">참고 · 예측 아님</span>
@@ -388,6 +460,7 @@ export function renderGradesView(root, ctx) {
           }
         </div>
         <div class="card-foot">참고 범위 출처: 경기도교육청 수시NAVI · 공식 2028 등급 환산 기준이 아니며 합격선 예측에 쓰지 않아요.</div>
+        </details>
       </section>
     `;
 
@@ -474,18 +547,28 @@ export function renderGradesView(root, ctx) {
       renderGradesView(root, ctx);
     });
   } else if (activeSubTab === 'mock') {
-    const latestMock = mocks.length ? [...mocks].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0] : null;
+    const mockSummary = summarizeMocks(mocks);
+    const latestMock = mockSummary.latest;
     const minRes = calcCsatMin(latestMock, lastCond);
 
     root.innerHTML = `
-      <div class="notice-bar">모의고사 성적은 이 폰에만 저장돼요. 수능최저 충족 여부는 참고용이에요.</div>
+      <div class="notice-bar">모의고사 성적은 내 기기에만 저장돼요. 대학별 수능최저는 공식 모집요강에서 확인해요.</div>
       ${subTabsHtml}
 
       <section class="card">
+        <div class="card-head"><h3 class="card-title">내 성적 분석 · 모의고사</h3><span class="badge">9등급</span></div>
+        ${latestMock ? `<p><strong>${escapeHtml(latestMock.name)}</strong> (${escapeHtml(latestMock.date)})</p>
+          <p class="muted">${mockSummary.previous ? `이전 회차: ${escapeHtml(mockSummary.previous.name)} (${escapeHtml(mockSummary.previous.date)})` : '다른 날짜의 회차를 추가하면 영역별 변화를 표시해요.'}</p>
+          <div class="list-stack">${mockSummary.areas.map(a=>`<div class="row-item"><strong>${a.name}</strong><span>${a.current==null?'미입력':a.current+'등급'} <small class="muted">${a.delta==null?'':`· ${describeChange(a.delta)}`}</small></span></div>`).join('')}</div>
+          <p class="muted" style="font-size:.84rem;">같은 영역의 등급 변화만 비교해요. 숫자가 작을수록 좋은 등급이며 시험 난이도 차이를 반영한 분석은 아니에요.</p>` : '<p class="muted">시험일과 성적을 입력하면 영역별 성적을 분석할 수 있어요.</p>'}
+      </section>
+      ${matchedSearchHtml(ctx, profile, 'jeongsi')}
+      <section class="card">
         <div class="card-head">
-          <h3 class="card-title">수능최저 계산기</h3>
+          <h3 class="card-title">수능최저 연습 계산기</h3>
           <span class="badge">참고 · 예측 아님</span>
         </div>
+        <p class="notice-bar">입력한 조건에서 좋은 영역부터 단순 합산하는 연습이에요. 필수 수학·영어 조건, 통합사회·통합과학 별도 반영, 대학별 소수 처리 등을 검사하지 않아요. 계산 결과가 기준 이내여도 실제 대학의 수능최저 충족을 보장하지 않아요.</p>
         <p class="muted">${latestMock ? `최근 회차 기준: ${escapeHtml(latestMock.name)} (${escapeHtml(latestMock.date)})` : '아래에서 모의고사 회차를 추가해 주세요.'}</p>
         <div class="form-2col">
           <div class="field">
@@ -519,7 +602,7 @@ export function renderGradesView(root, ctx) {
           <input id="c-eng" type="checkbox" ${lastCond.includeEnglish ? 'checked' : ''} style="width:18px;height:18px;" />
           <span>영어 영역 포함</span>
         </label>
-        <button id="btn-calc-min" class="btn btn-primary" type="button">충족 여부 계산</button>
+        <button id="btn-calc-min" class="btn btn-primary" type="button">연습 조건 계산</button>
         <div class="preview-result">
           <strong>${escapeHtml(minRes.message)}</strong>
           ${minRes.picked ? `<span class="muted" style="font-size:0.84rem;">선택 영역: ${minRes.picked.map((p) => `${escapeHtml(p.name)} ${p.val}`).join(' + ')}</span>` : ''}
@@ -620,6 +703,14 @@ export function renderGradesView(root, ctx) {
     renderPeRecordsView(root.querySelector('#grades-pe-slot'), ctx);
   }
 
+  const searchForm = root.querySelector('#matched-search-form');
+  searchForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ctx.onGoCutoffs?.(root.querySelector('#matched-query').value.trim(), {
+      round:root.querySelector('#matched-round').value,
+      region:root.querySelector('#matched-region').value
+    });
+  });
   root.querySelectorAll('[data-sub]').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeSubTab = btn.dataset.sub;

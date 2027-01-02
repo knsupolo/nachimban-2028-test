@@ -4,7 +4,7 @@
  * 과거 입결은 출처/연도 표시용으로 원본 레코드를 유지하며 합격 가능성을 계산하지 않는다.
  */
 import { getStudentData, setStudentData } from '../storage.js?v=0.6.0-menu1';
-import { getOverallAvg } from './grades.js?v=0.6.0-menu1';
+import { getOverallAvg } from './grades.js?v=0.6.0-guide4';
 
 export const MAX_CARDS = 6;
 export const PLAN_STATUSES = Object.freeze(['관심', '요강 확인', '상담 예정']);
