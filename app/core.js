@@ -32,6 +32,7 @@ import { renderMajorsView } from './features/majors.js?v=0.6.0-menu1';
 import { renderCutoffsView, setCutoffQuery } from './features/cutoffs.js?v=0.6.0-menu1';
 import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.6.0-menu1';
 import { renderPeView, setPeTab } from './features/pe.js?v=0.6.0-menu1';
+import { guidePdfFor, renderPdfGuide } from './guidebook.js?v=0.6.0-guide1';
 import { installStudentPageEnhancements, guideIcon } from './character-menu.js?v=0.6.0-menu1';
 
 let accessGranted = false;
@@ -186,7 +187,7 @@ async function renderCurrentRoute() {
       await renderSettings(root, generation);
       break;
     case 'guidebook': {
-      root.innerHTML = '<section class="card"><h2 class="card-title">사용 가이드</h2><p>새 메뉴 검수 완료 후 실제 사용 화면을 담은 PDF 가이드가 제공될 예정이에요.</p></section>';
+      renderPdfGuide(root, getActiveThemeId());
       break;
     }
     default:
@@ -619,7 +620,20 @@ function setupStaticBindings() {
   onScroll();
   installStudentPageEnhancements(document.getElementById('view-root'), () => state);
   document.querySelectorAll('[data-nav]').forEach((el) => {
-    el.addEventListener('click', () => { if(el.dataset.nav==='explore')state.exploreSub='overview'; if(el.dataset.nav==='practice' && state.route!=='practice') state.practiceSub='cards'; navigate(el.dataset.nav); });
+    el.addEventListener('click', () => {
+      if (!accessGranted) return;
+      if (el.dataset.nav==='guidebook') {
+        // Native full-screen viewer triggered synchronously by the user's touch.
+        // Keep the app route and a visible fallback link if a popup is blocked.
+        const guide=guidePdfFor(getActiveThemeId());
+        try { window.open(guide.url, '_blank', 'noopener,noreferrer'); } catch {}
+        navigate('guidebook');
+        return;
+      }
+      if(el.dataset.nav==='explore')state.exploreSub='overview';
+      if(el.dataset.nav==='practice' && state.route!=='practice') state.practiceSub='cards';
+      navigate(el.dataset.nav);
+    });
   });
 
   if (detectInAppBrowser()) {
@@ -789,7 +803,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.6.0-menu1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.6.0-guide1').catch(() => {});
   }
 }
 
