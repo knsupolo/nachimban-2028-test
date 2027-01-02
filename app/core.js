@@ -32,7 +32,8 @@ import { renderMajorsView } from './features/majors.js?v=0.5.0';
 import { renderCutoffsView } from './features/cutoffs.js?v=0.5.0';
 import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.5.1';
 import { renderPeView } from './features/pe.js?v=0.5.1';
-import { renderCharacterMenu, renderCharacterHero, isCharacterTheme, openCharacterShortcut, installStudentPageEnhancements } from './character-menu.js?v=0.5.1-ui2';
+import { renderCharacterMenu, renderCharacterHero, isCharacterTheme, openCharacterShortcut, installStudentPageEnhancements, guideIcon } from './character-menu.js?v=0.5.2-guide1';
+import { renderGuidebook } from './guidebook.js?v=0.5.2-guide1';
 
 let accessGranted = false;
 
@@ -122,7 +123,7 @@ function getFeatureCtx() {
 
 export function navigate(route, push = true) {
   if (!accessGranted) return;
-  const valid = ['home', 'grades', 'explore', 'practice', 'dict', 'schedule', 'settings'];
+  const valid = ['home', 'grades', 'explore', 'practice', 'dict', 'schedule', 'settings', 'guidebook'];
   const next = valid.includes(route) ? route : 'home';
   if (next !== 'practice' || state.practiceSub !== 'interview') leaveInterviewView();
   state.route = next;
@@ -138,6 +139,14 @@ function updateTabHighlight() {
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     const active = btn.dataset.route === state.route;
     if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+    if (state.route === 'schedule' && btn.dataset.route === 'home') {
+      btn.dataset.activeParent = 'true';
+      btn.setAttribute('aria-current', 'location');
+    } else delete btn.dataset.activeParent;
+  });
+  document.querySelectorAll('.app-header-actions [data-nav]').forEach(btn => {
+    if (btn.dataset.nav === state.route) btn.setAttribute('aria-current','page');
     else btn.removeAttribute('aria-current');
   });
 }
@@ -171,6 +180,15 @@ async function renderCurrentRoute() {
     case 'settings':
       await renderSettings(root);
       break;
+    case 'guidebook': {
+      const theme = await getThemeInfo(getActiveThemeId());
+      if (state.route !== 'guidebook') break;
+      renderGuidebook(root, {escapeHtml,icon:guideIcon,mascotPath:theme.characterPath,version:CONFIG.APP_VERSION,onOpen:(route,id)=>{
+        if (route==='home' || route==='settings' || route==='grades') return navigate(route);
+        return openCharacterShortcut(route,state,navigate);
+      }});
+      break;
+    }
     default:
       await renderHome(root);
   }
@@ -804,7 +822,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.5.1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.5.2-guide1').catch(() => {});
   }
 }
 
