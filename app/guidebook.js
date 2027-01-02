@@ -18,3 +18,21 @@ export function renderPdfGuide(root,theme){
   <p class="muted">PDF를 연 뒤 앱으로 돌아올 수 있어요. 링크가 바로 열리지 않으면 위의 PDF 가이드 열기를 눌러 주세요.</p>
  </section>`;
 }
+
+// Direct native anchor navigation preserves the app's current route and DOM.
+// Resolve the theme whenever needed, including an ordinary direct click.
+export function bindGuideAnchor(link, getTheme, hasAccess){
+ if(!link)return ()=>{};
+ const sync=()=>{
+  const g=guidePdfFor(getTheme());
+  link.setAttribute('href',g.url);
+  link.setAttribute('aria-label',g.name+' 가이드북 열기 (새 탭)');
+ };
+ link.addEventListener('click', event=>{
+  if(!hasAccess()){event.preventDefault();return;}
+  sync();
+  // No navigate(), render, storage writes or programmatic popup.
+ });
+ sync();
+ return sync;
+}

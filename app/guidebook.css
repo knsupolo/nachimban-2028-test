@@ -90,3 +90,5 @@ html[data-theme] .tab-btn:is(:active,.is-key-pressed) {scale:none !important;fil
 .pdf-guide-card{display:grid;gap:12px}
 .pdf-guide-card .badge{justify-self:start}
 .pdf-guide-link{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;min-height:44px}
+
+.app-header-actions .icon-btn[data-guide-pdf] {text-decoration:none;}
