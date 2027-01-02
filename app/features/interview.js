@@ -57,17 +57,17 @@ let timerMode = 'think'; // 'think' | 'answer'
 let remainingSec = 30;
 let timerHandle = null;
 
-let mediaRecorder = null;
-let recordedChunks = [];
-let activeStream = null;
-let isRecording = false;
+let activeView = null;
+let pendingMic = null;
+let recording = null;
+let nextRecordingId = 0;
 let micFallbackMsg = '';
 let checkState = {};
 let activeUrls = [];
 
 // 앱 버튼 효과음이 면접 녹음에 들어가지 않도록 현재 마이크 상태만 공유.
 export function isInterviewAudioBusy() {
-  return isRecording || activeStream !== null;
+  return Boolean(pendingMic || recording);
 }
 
 
@@ -87,14 +87,119 @@ function revokeActiveUrls() {
   activeUrls = [];
 }
 
-function stopStream() {
-  if (activeStream) {
-    activeStream.getTracks().forEach((tr) => tr.stop());
-    activeStream = null;
+function releaseStream(stream) {
+  if (!stream) return;
+  stream.getTracks().forEach((track) => {
+    try { track.stop(); } catch {}
+  });
+}
+
+function isCurrentView(view) {
+  return activeView === view && view.root.isConnected;
+}
+
+export function isInterviewViewActive(root) {
+  return Boolean(activeView && activeView.root === root && root?.isConnected);
+}
+
+function stopRecording(session = recording) {
+  if (!session || session.stopping) return;
+  session.stopping = true;
+  try {
+    if (session.recorder.state !== 'inactive') session.recorder.stop();
+  } catch {
+    // Even if the recorder cannot stop normally, release the mic immediately.
+    session.ctx.showToast('녹음을 멈추지 못했어요. 마이크를 닫았어요.');
+  } finally {
+    releaseStream(session.stream);
+    if (recording === session) recording = null;
+  }
+}
+
+export function leaveInterviewView() {
+  activeView = null;
+  pendingMic = null; // a late permission response will release its own stream
+  stopTimer();
+  stopRecording(); // queued dataavailable/stop events still save this session
+  revokeActiveUrls();
+}
+
+async function finishRecording(session) {
+  if (session.finished) return;
+  session.finished = true;
+  if (recording === session) recording = null;
+  // Also covers stream ended by the OS rather than by our stop button.
+  if (!session.stopping) releaseStream(session.stream);
+  const blob = new Blob(session.chunks, { type: session.recorder.mimeType || 'audio/webm' });
+  try {
+    if (!blob.size) {
+      session.ctx.showToast('저장할 녹음이 없어요.');
+    } else {
+      await saveAudioRecord({
+        id: session.id,
+        title: session.title,
+        createdAt: session.createdAt,
+        size: blob.size,
+        blob
+      });
+      session.ctx.showToast('녹음을 이 휴대폰 보관함에 저장했어요.');
+    }
+  } catch {
+    session.ctx.showToast('녹음 저장에 실패했어요. 용량을 확인해 주세요.');
+  }
+  // Never put the interview HTML back into a view that the student left.
+  if (activeView && isCurrentView(activeView)) renderInterviewView(activeView.root, activeView.ctx);
+}
+
+async function startRecording(view, ctx) {
+  if (!isCurrentView(view) || pendingMic || recording) return;
+  const createdAt = Date.now();
+  const token = {view, title: selectedQ ? selectedQ.text.slice(0, 28) : '면접 답변', createdAt};
+  pendingMic = token;
+  micFallbackMsg = '';
+  const button = view.root.querySelector('#btn-rec-toggle');
+  if (button) { button.disabled = true; button.textContent = '마이크 확인 중…'; }
+  let stream = null;
+  let session = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (pendingMic !== token || !isCurrentView(view)) {
+      if (pendingMic === token) pendingMic = null;
+      releaseStream(stream);
+      return;
+    }
+    const recorder = new MediaRecorder(stream);
+    session = {
+      recorder, stream, view, ctx, createdAt, title: token.title,
+      id: `aud-${createdAt}-${++nextRecordingId}`, chunks: [], stopping: false, finished: false
+    };
+    recording = session;
+    pendingMic = null;
+    recorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) session.chunks.push(ev.data);
+    };
+    recorder.onstop = () => finishRecording(session);
+    recorder.start();
+    if (isCurrentView(view)) renderInterviewView(view.root, ctx);
+  } catch {
+    releaseStream(stream);
+    if (session && recording === session) recording = null;
+    if (pendingMic === token) pendingMic = null;
+    if (!isCurrentView(view)) return;
+    micFallbackMsg = '마이크 권한이 허용되지 않았어요. 녹음 없이 타이머와 자기 점검만으로 연습할 수 있어요.';
+    ctx.showToast('녹음 없이 연습 모드로 계속할게요.');
+    renderInterviewView(view.root, ctx);
   }
 }
 
 export async function renderInterviewView(root, ctx) {
+  if (!root?.isConnected) return;
+  if (!activeView || activeView.root !== root) {
+    if (activeView) leaveInterviewView();
+    activeView = {root, ctx, renderId: 0};
+  }
+  const view = activeView;
+  const renderId = ++view.renderId;
   const { escapeHtml, interviewData, showToast } = ctx;
   const saved = getStudentData('interview');
   const customQs = Array.isArray(saved.customQuestions) ? saved.customQuestions : [];
@@ -118,6 +223,7 @@ export async function renderInterviewView(root, ctx) {
 
   const audioStats = await getAudioStats();
   const audioList = await listAudioRecords();
+  if (!isCurrentView(view) || renderId !== view.renderId) return;
   revokeActiveUrls();
 
   const canRecord = isRecordingSupported();
@@ -163,10 +269,11 @@ export async function renderInterviewView(root, ctx) {
             ? `<p class="muted">이 기기에서는 녹음 기능을 쓸 수 없어요. 녹음 없이 타이머와 자기 점검으로 계속 연습할 수 있어요.</p>`
             : `
           <div class="btn-row">
-            <button id="btn-rec-toggle" class="btn ${isRecording ? '' : 'btn-primary'}" type="button">
-              ${isRecording ? '■ 녹음 멈추기 및 저장' : '● 답변 녹음 시작'}
+            <button id="btn-rec-toggle" class="btn ${recording ? '' : 'btn-primary'}" type="button" ${pendingMic ? 'disabled' : ''}>
+              ${pendingMic ? '마이크 확인 중…' : recording ? '■ 녹음 멈추기 및 저장' : '● 답변 녹음 시작'}
             </button>
           </div>
+          <p class="muted" style="margin-top:6px;">다른 메뉴로 이동하면 지금까지의 녹음을 자동으로 멈추고 저장해요.</p>
           ${micFallbackMsg ? `<p class="muted" style="margin-top:6px;">${escapeHtml(micFallbackMsg)}</p>` : ''}
         `
         }
@@ -300,46 +407,15 @@ export async function renderInterviewView(root, ctx) {
   const recBtn = root.querySelector('#btn-rec-toggle');
   if (recBtn) {
     recBtn.addEventListener('click', async () => {
-      if (isRecording && mediaRecorder) {
-        mediaRecorder.stop();
+      if (!isCurrentView(view)) return;
+      if (recording) {
+        stopRecording();
+        // The stop event updates the saved list once data is written.
+        recBtn.disabled = true;
+        recBtn.textContent = '녹음 저장 중…';
         return;
       }
-      try {
-        micFallbackMsg = '';
-        activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        recordedChunks = [];
-        mediaRecorder = new MediaRecorder(activeStream);
-        mediaRecorder.ondataavailable = (ev) => {
-          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
-        };
-        mediaRecorder.onstop = async () => {
-          isRecording = false;
-          stopStream();
-          const blob = new Blob(recordedChunks, { type: mediaRecorder?.mimeType || 'audio/webm' });
-          try {
-            await saveAudioRecord({
-              id: `aud-${Date.now()}`,
-              title: selectedQ ? selectedQ.text.slice(0, 28) : '면접 답변',
-              createdAt: Date.now(),
-              size: blob.size,
-              blob
-            });
-            showToast('녹음을 이 휴대폰 보관함에 저장했어요.');
-          } catch {
-            showToast('녹음 저장에 실패했어요. 용량을 확인해 주세요.');
-          }
-          renderInterviewView(root, ctx);
-        };
-        mediaRecorder.start();
-        isRecording = true;
-        renderInterviewView(root, ctx);
-      } catch {
-        isRecording = false;
-        stopStream();
-        micFallbackMsg = '마이크 권한이 허용되지 않았어요. 녹음 없이 타이머와 자기 점검만으로 연습할 수 있어요.';
-        showToast('녹음 없이 연습 모드로 계속할게요.');
-        renderInterviewView(root, ctx);
-      }
+      await startRecording(view, ctx);
     });
   }
 
