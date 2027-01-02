@@ -3,8 +3,8 @@
  * - themes.json 원본 토큰을 그대로 사용
  * - html[data-theme] 속성 전환 + dpa.settings.theme 저장 (학생 기록 유지)
  */
-import { CONFIG } from './config.js?v=0.5.0';
-import { getSettings, updateSettings } from './storage.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.6.0-menu1';
+import { getSettings, updateSettings } from './storage.js?v=0.6.0-menu1';
 
 export const THEME_CHAR_NAMES = Object.freeze({
   track: '스톱이',

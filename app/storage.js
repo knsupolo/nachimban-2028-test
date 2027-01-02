@@ -2,12 +2,12 @@
  * 2028 내 입시 나침반 — 기기 내 저장소 관리 (localStorage + IndexedDB)
  *
  * 저장 키 분리 원칙:
- * - 학생 기록: dpa.student.* 7종
+ * - 학생 기록: dpa.student.* 9종
  * - 앱 설정:   dpa.settings (theme, fontSize, onboardingDone)
  * - 인증 상태: dpa.auth (ok, pwVersion, expires, failCount, lockUntil — 비밀번호 값 없음)
  * - 면접 녹음: IndexedDB 'dpa-audio' (백업 JSON에 포함하지 않음)
  */
-import { CONFIG } from './config.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.6.0-menu1';
 
 export const STUDENT_KEYS = Object.freeze({
   profile: `${CONFIG.KEY_PREFIX}student.profile`,
@@ -15,6 +15,7 @@ export const STUDENT_KEYS = Object.freeze({
   mocks: `${CONFIG.KEY_PREFIX}student.mocks`,
   pe: `${CONFIG.KEY_PREFIX}student.pe`,
   boards: `${CONFIG.KEY_PREFIX}student.boards`,
+  plans: `${CONFIG.KEY_PREFIX}student.plans`,
   schedule: `${CONFIG.KEY_PREFIX}student.schedule`,
   interview: `${CONFIG.KEY_PREFIX}student.interview`
 });
@@ -31,6 +32,7 @@ const DEFAULT_STUDENT_DATA = {
   mocks: [],
   pe: [],
   boards: [],
+  plans: {interests:[],regular:[]},
   schedule: [],
   interview: { keywords: [], logs: [] }
 };
@@ -53,7 +55,7 @@ function structuredCloneFallback(val) {
   return JSON.parse(JSON.stringify(val));
 }
 
-/* ---------------- 학생 기록 (dpa.student.* 7종) ---------------- */
+/* ---------------- 학생 기록 (dpa.student.* 9종) ---------------- */
 
 export function getStudentData(name) {
   if (!STUDENT_KEYS[name]) throw new Error(`알 수 없는 학생 저장 키: ${name}`);
@@ -133,6 +135,7 @@ export function buildBackupObject() {
     mocks: getStudentData('mocks'),
     pe: getStudentData('pe'),
     boards: getStudentData('boards'),
+    plans: getStudentData('plans'),
     schedule: getStudentData('schedule'),
     interview: getStudentData('interview')
   };
@@ -202,6 +205,8 @@ export function importBackupObject(raw) {
   }
 
   Object.keys(STUDENT_KEYS).forEach((name) => {
+    // 구버전 백업에는 plans가 없음: 현재 신설 지원기록은 지우지 않음.
+    if (name === 'plans' && !Object.prototype.hasOwnProperty.call(migrated, 'plans')) return;
     setStudentData(name, migrated[name] ?? DEFAULT_STUDENT_DATA[name]);
   });
 

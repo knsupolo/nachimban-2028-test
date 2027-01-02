@@ -4,7 +4,8 @@
  * - 권역별 입결(data/cutoffs/{region}.json)은 탭 선택 시 나중에 지연 로딩!
  * - JSON에는 9등급 원값(p50·p70)만 두고, 5등급 환산값은 실시간 계산 + '(보간)' 표시
  */
-import { nineToFive, formatG5 } from '../convert.js?v=0.5.0';
+import { nineToFive, formatG5 } from '../convert.js?v=0.6.0-menu1';
+import { requestPrivateMetadata, requestPrivatePage, reopenPrivateLogin } from '../auth.js?v=0.6.0-menu1';
 
 const regionCache = new Map();
 let activeRegion = 'capital';
@@ -30,149 +31,172 @@ export function formatCutoffRow(row, conversion) {
   };
 }
 
-export async function renderCutoffsView(root, ctx) {
-  const { escapeHtml, admissionsIndex, conversion } = ctx;
-  const regions = admissionsIndex?.regions || [
-    { id: 'capital', name: '수도권' },
-    { id: 'chungcheong', name: '충청권' },
-    { id: 'gangwon', name: '강원권' },
-    { id: 'yeongnam', name: '영남권' },
-    { id: 'honam', name: '호남권' },
-    { id: 'jeju', name: '제주권' }
-  ];
-
-  root.innerHTML = `
-    <div class="notice-bar">참고용, 합격 예측 아님. 전년도(2026) 9등급 원값만 저장하고 5등급 환산은 앱이 실시간으로 계산해요.</div>
-
+// Expanded actual-results archive; separate from the legacy curated card input.
+// Region shards loaded only when requested. Original snapshot indices stay intact.
+let archiveIndex=null, archiveIndexRequest=null;
+let resultRound='susi', campusFilter='all', trackFilter='all', disclosedFilter='all';
+let page=0;
+const PAGE_SIZE=24;
+const serials=new WeakMap();
+export function setCutoffQuery(query='') {
+  cutoffSearch=String(query??'').trim();
+  if(cutoffSearch) {activeRegion='all';mode='cutoffs';campusFilter='all';trackFilter='all';}
+  page=0;
+}
+export async function loadResultArchiveIndex() {
+  if(archiveIndex)return archiveIndex;
+  if(!archiveIndexRequest)archiveIndexRequest=requestPrivateMetadata().then(data=>{
+    if(!data||data.schema!==1||data.year!==2026||!Array.isArray(data.campuses)||!Array.isArray(data.regions))throw Error('자료 형식 확인 필요');
+    archiveIndex=data;return data;
+  }).catch(e=>{archiveIndexRequest=null;throw e});
+  return archiveIndexRequest;
+}
+export function expandResultShard(shard, campusByCode, path='') {
+  if(shard.schema!==1||shard.year!==2026||!Array.isArray(shard.rows))throw Error('자료 형식 확인 필요');
+  return shard.rows.map((raw,i)=>{
+    const r={};shard.fields.forEach((f,j)=>{r[f]=shard.dicts?.[j]?shard.dicts[j][raw[j]]:raw[j]});
+    const c=campusByCode.get(r.code);
+    if(!c)throw Error('대학 코드 확인 필요');
+    return {...r,id:'actual-2026-'+encodeURIComponent([r.code,shard.round,r.roundDetail,r.unit,r.track,r.occurrence??1].join('|')),univ:c.univ,campus:c.campus,region:c.region,regionName:c.regionName,sourceUrl:c.sourceUrl,year:shard.year,round:shard.round};
+  });
+}
+function words(q){return String(q||'').toLowerCase().trim().split(/\s+/).filter(Boolean)}
+function matched(q,value) {
+  const hay=String(value).toLowerCase().replace(/\s+/g,'');
+  return words(q).every(w=>hay.includes(w.replace(/\s+/g,'')) || (w.endsWith('대')&&hay.includes(w.slice(0,-1)+'대학교')));
+}
+export function filterArchiveRows(rows,{query='',campus='all',track='all',disclosed='all'}={}) {
+  return rows.filter(r=>(campus==='all'||r.code===campus)&&(track==='all'||track===r.type||track===r.roundDetail)&&(disclosed==='all'||(disclosed==='yes'&&r.eligible)||(disclosed==='no'&&!r.eligible))&&matched(query,`${r.univ} ${r.campus} ${r.track} ${r.type} ${r.unit} ${r.roundDetail}`));
+}
+function safeOfficialUrl(u) {
+  try {const a=new URL(u);if(a.protocol==='https:'&&a.hostname==='www.adiga.kr')return a.href;}catch{}
+  return '';
+}
+const metricValue=(v,eligible,round)=>{
+  const max=round==='수시'?9:100,min=round==='수시'?1:0;
+  return eligible&&v!=null&&Number.isFinite(Number(v))&&Number(v)>=min&&Number(v)<=max?Number(v).toFixed(2):'—';
+}
+export function makeInterestCandidate(r) {
+  return {id:r.id,year:r.year,univ:r.univ,name:r.track,unit:r.unit,track:r.type,round:r.round,roundDetail:r.roundDetail,region:r.region,regionName:r.regionName,univCode:r.code,campus:r.campus,p50:r.round==='수시'&&r.eligible?r.p50:null,p70:r.round==='수시'&&r.eligible?r.p70:null,percentile50:r.round==='정시'&&r.eligible?r.p50:null,percentile70:r.round==='정시'&&r.eligible?r.p70:null,sourceUrl:r.sourceUrl,referenceOnly:true};
+}
+export async function renderCutoffsView(root,ctx) {
+  const {escapeHtml:esc,showToast}=ctx;
+  const token=(serials.get(root)||0)+1;serials.set(root,token);
+  const alive=()=>serials.get(root)===token && root.isConnected!==false;
+  root.innerHTML='<section class="card"><p class="muted">2026학년도 실제 입결 자료 목록을 불러오는 중…</p></section>';
+  let index;
+  try{index=await loadResultArchiveIndex();}catch(err){
+    if(alive()){
+      const label=err.code==='invite_required'?'선생님이 공유한 학급 전용 링크로 처음 한 번 열어 주세요.':err.code==='reauth_required'?'전용 입결 자료를 보려면 비밀번호 확인이 필요해요.':err.code==='pending'?'학급 입결 자료 연결을 준비하고 있어요.':'자료 연결을 확인하고 다시 열어 주세요.';
+      root.innerHTML=`<section class="card"><h3>학급 전용 입결 자료</h3><p class="muted">${label}</p><p>학생 진학지도 목적 · 한국대학교육협의회 대입정보포털 2026학년도 결과</p>${err.code==='reauth_required'?'<button class="btn" type="button" id="reauth-private-archive">비밀번호 다시 확인</button>':''}</section>`;
+      root.querySelector('#reauth-private-archive')?.addEventListener('click',reopenPrivateLogin);
+    }return;
+  }
+  if(!alive())return;
+  const campusByCode=new Map(index.campuses.map(c=>[c.code,c]));
+  const regions=index.regions;
+  const options=(list,value)=>list.map(([k,n])=>`<option value="${esc(k)}"${value===k?' selected':''}>${esc(n)}</option>`).join('');
+  root.innerHTML=`
+    <div class="notice-bar"><strong>2026학년도 실제 결과 참고 · 학급 전용</strong><br>출처: 한국대학교육협의회 대입정보포털. 비영리 진학지도용이며 외부 공유를 삼가 주세요.<br>수시 9등급과 정시 수능 평균 백분위는 서로 다른 지표입니다. 내신 5등급으로 환산하거나 2028학년도 합격 가능성을 판정하지 않습니다.</div>
     <section class="card">
       <div class="seg-tabs" role="tablist" aria-label="입결 보기 모드">
-        <button class="seg-btn" type="button" data-cmode="cutoffs" aria-selected="${mode === 'cutoffs'}">권역별 입결</button>
-        <button class="seg-btn" type="button" data-cmode="campuses" aria-selected="${mode === 'campuses'}">전체 대학 (${admissionsIndex?.campusCount || 202})</button>
+        <button class="seg-btn" type="button" data-cmode="cutoffs" aria-selected="${mode==='cutoffs'}">실제 입결</button>
+        <button class="seg-btn" type="button" data-cmode="campuses" aria-selected="${mode==='campuses'}">전체 대학 (${index.campuses.length})</button>
       </div>
-      <div class="field">
-        <label for="cutoff-search">대학·전형·모집단위 검색</label>
-        <input id="cutoff-search" type="text" placeholder="예: 서울대, 컴퓨터, 교과" value="${escapeHtml(cutoffSearch)}" />
+      <div class="seg-tabs" role="tablist" aria-label="모집 구분">
+        <button class="seg-btn" type="button" data-round="susi" aria-selected="${resultRound==='susi'}">수시 · 내신 9등급</button>
+        <button class="seg-btn" type="button" data-round="jeongsi" aria-selected="${resultRound==='jeongsi'}">정시 · 수능 백분위</button>
       </div>
+      <div class="field"><label for="cutoff-search">대학·학과·전형 검색</label><input id="cutoff-search" type="search" value="${esc(cutoffSearch)}" placeholder="예: 서울대 컴퓨터, 체육교육, 교과" /></div>
       <div class="chip-row" role="tablist" aria-label="권역 선택">
-        ${regions
-          .map(
-            (r) => `<button class="chip-btn ${activeRegion === r.id ? 'active' : ''}" type="button" data-creg="${escapeHtml(r.id)}">
-              ${escapeHtml(r.name)}
-            </button>`
-          )
-          .join('')}
+        ${[['all','전국'],...regions.map(r=>[r.id,r.name])].map(([id,n])=>`<button type="button" data-creg="${id}" class="chip-btn ${activeRegion===id?'active':''}">${esc(n)}</button>`).join('')}
       </div>
-      <div class="card-foot" id="cutoff-status">불러오는 중...</div>
+      ${mode==='cutoffs'?`<div class="form-2col">
+        <div class="field"><label for="cutoff-campus">대학·캠퍼스</label><select id="cutoff-campus">${options([['all','전체 대학'],...index.campuses.filter(c=>activeRegion==='all'||c.region===activeRegion).map(c=>[c.code,`${c.univ} · ${c.campus}`])],campusFilter)}</select></div>
+        <div class="field"><label for="cutoff-track">전형·모집군</label><select id="cutoff-track">${options([['all','전체 전형'],...['교과','종합','수능','실기'].map(v=>[v,v]),...(resultRound==='jeongsi'?['정시(가)','정시(나)','정시(다)'].map(v=>[v,v]):[])],trackFilter)}</select></div>
+      </div><div class="field"><label for="cutoff-disclosed">공개 상태</label><select id="cutoff-disclosed">${options([['all','전체 (미공개 포함)'],['yes','지표 공개·참고 가능'],['no','미공개·확인 필요']],disclosedFilter)}</select></div>`:''}
+      <div class="card-foot" id="cutoff-status" aria-live="polite">자료를 불러오는 중…</div>
     </section>
-
     <div class="list-stack" id="cutoff-list"></div>
-  `;
-
-  const statusEl = root.querySelector('#cutoff-status');
-  const listEl = root.querySelector('#cutoff-list');
-
-  root.querySelectorAll('[data-cmode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      mode = btn.dataset.cmode;
-      renderCutoffsView(root, ctx);
-    });
-  });
-
-  root.querySelectorAll('[data-creg]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeRegion = btn.dataset.creg;
-      renderCutoffsView(root, ctx);
-    });
-  });
-
-  root.querySelector('#cutoff-search').addEventListener('input', (e) => {
-    cutoffSearch = e.target.value;
-    renderCutoffsListOnly();
-  });
-
-  let loadedData = null;
-  if (mode === 'cutoffs') {
-    try {
-      loadedData = await loadRegionCutoffs(activeRegion);
-    } catch {
-      statusEl.textContent = '이 권역 입결 파일을 아직 불러오지 못했어요.';
-      return;
-    }
+    <div class="btn-row" id="cutoff-page"></div>
+    <p class="muted" style="font-size:.82rem">출처: ${esc(index.source)} · 수집 ${esc(index.checked)}. 2028학년도 지원은 해당 대학 최신 공식 모집요강을 확인하세요. 2027학년도 최종등록자 성적은 별도 확인 필요.</p>`;
+  const statusEl=root.querySelector('#cutoff-status'),listEl=root.querySelector('#cutoff-list'),pager=root.querySelector('#cutoff-page');
+  const rebuild=()=>{page=0;void renderCutoffsView(root,ctx)};
+  root.querySelectorAll('[data-cmode]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.cmode;rebuild()}));
+  root.querySelectorAll('[data-round]').forEach(b=>b.addEventListener('click',()=>{resultRound=b.dataset.round;trackFilter='all';rebuild()}));
+  root.querySelectorAll('[data-creg]').forEach(b=>b.addEventListener('click',()=>{activeRegion=b.dataset.creg;campusFilter='all';rebuild()}));
+  let rows=null,totalRows=0,eligibleRows=0,debounce;
+  const formatValue=v=>v==null?'—':esc(String(v));
+  function showCampusList(){
+    const items=index.campuses.filter(c=>(activeRegion==='all'||c.region===activeRegion)&&matched(cutoffSearch,`${c.univ} ${c.campus} ${c.regionName}`));
+    const selected=items.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
+    statusEl.textContent=`${items.length}개 캠퍼스 · ${resultRound==='susi'?'수시':'정시'} 공개 현황`;
+    listEl.innerHTML=selected.map(c=>`<section class="card"><h3 class="card-title">${esc(c.univ)} · ${esc(c.campus)}</h3><p class="muted">원문 ${c.counts[resultRound]||0}행 · 공개 참고 지표 ${c.eligible[resultRound]||0}행</p><button class="btn" type="button" data-campus-open="${esc(c.code)}">이 대학 입결 보기</button> ${safeOfficialUrl(c.sourceUrl)?`<a href="${esc(safeOfficialUrl(c.sourceUrl))}" target="_blank" rel="noopener noreferrer">공식 출처</a>`:''}</section>`).join('')||'<section class="card">검색 결과가 없어요.</section>';
+    listEl.querySelectorAll('[data-campus-open]').forEach(b=>b.addEventListener('click',()=>{campusFilter=b.dataset.campusOpen;activeRegion=campusByCode.get(campusFilter).region;cutoffSearch='';mode='cutoffs';rebuild()}));
+    renderPager(items.length);
   }
-
-  function renderCutoffsListOnly() {
-    const q = cutoffSearch.trim().toLowerCase();
-    if (mode === 'campuses') {
-      const campuses = (admissionsIndex?.campuses || []).filter((c) => {
-        if (c.region !== activeRegion) return false;
-        if (!q) return true;
-        return `${c.univ} ${c.campus} ${c.regionName}`.toLowerCase().includes(q);
-      });
-      statusEl.textContent = `${campuses.length}개 캠퍼스 표시 중 (어디가 공식 목록)`;
-      listEl.innerHTML = campuses.length
-        ? campuses
-            .map(
-              (c) => `
-            <div class="row-item">
-              <div>
-                <strong>${escapeHtml(c.univ)}</strong> <span class="muted">(${escapeHtml(c.campus)})</span><br />
-                <span class="muted" style="font-size:0.82rem;">${c.hasCutoffs ? '수시 입결 포함됨' : '입결 준비 중'}</span>
-              </div>
-              <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-                ${c.gradeAndAchievement ? '<span class="badge">성취도 반영</span>' : ''}
-                ${c.hasCutoffs ? '<span class="badge">예상</span>' : '<span class="badge">준비 중</span>'}
-              </div>
-            </div>`
-            )
-            .join('')
-        : '<section class="card"><p class="muted">검색 결과가 없어요.</p></section>';
-      return;
-    }
-
-    const items = (loadedData?.items || []).filter((row) => {
-      if (!q) return true;
-      return `${row.univ} ${row.track} ${row.trackName} ${row.unit}`.toLowerCase().includes(q);
-    });
-    const shown = items.slice(0, 60);
-    statusEl.textContent = `${loadedData?.regionName || ''} ${items.length}행 중 ${shown.length}행 표시 (9등급 원값 → 5등급 실시간 환산)`;
-
-    listEl.innerHTML = shown.length
-      ? shown
-          .map((row) => {
-            const fmt = formatCutoffRow(row, conversion);
-            return `
-              <article class="card">
-                <div class="card-head">
-                  <div>
-                    <h3 class="card-title">${escapeHtml(row.univ)} · ${escapeHtml(row.unit || '전체')}</h3>
-                    <span class="muted" style="font-size:0.82rem;">${escapeHtml(row.trackName)} (${escapeHtml(row.track)})</span>
-                  </div>
-                  <span class="badge">${escapeHtml(row.status || '예상')}</span>
-                </div>
-                <div class="kpi-row">
-                  <div class="kpi-box">
-                    <span class="kpi-label">${escapeHtml(fmt.metricLabel)} (9등급)</span>
-                    <strong class="kpi-val">${fmt.raw9 != null ? Number(fmt.raw9).toFixed(2) : '-'}</strong>
-                  </div>
-                  <div class="kpi-box">
-                    <span class="kpi-label">5등급 환산</span>
-                    <strong class="kpi-val" style="font-size:1.05rem;">${escapeHtml(fmt.g5Text)}</strong>
-                  </div>
-                  <div class="kpi-box">
-                    <span class="kpi-label">경쟁률</span>
-                    <strong class="kpi-val" style="font-size:1.05rem;">${row.competition != null ? escapeHtml(String(row.competition)) : '-'}</strong>
-                  </div>
-                </div>
-                <div class="chip-row">
-                  ${row.track === '종합' ? '<span class="badge">종합은 등급만으로 판단 어려워요</span>' : ''}
-                  ${row.gradeAndAchievement ? '<span class="badge">성취도 반영 대학</span>' : ''}
-                </div>
-                <div class="card-foot">${escapeHtml(row.year)}학년도 · ${escapeHtml(row.source)} · 확인 ${escapeHtml(row.checked)}</div>
-              </article>`;
-          })
-          .join('')
-      : '<section class="card"><p class="muted">검색 결과가 없어요.</p></section>';
+  function displayRows(){
+    if(!alive())return;
+    if(mode==='campuses'){showCampusList();return;}
+    if(rows===null)return;
+    const shown=rows;
+    statusEl.textContent=`총 ${totalRows.toLocaleString('ko-KR')}행 · 공개 참고 지표 ${eligibleRows.toLocaleString('ko-KR')}행 · ${shown.length}행 표시`;
+    listEl.innerHTML=shown.map(r=>{
+      const label=r.round==='수시'?'내신 9등급':'수능 평균 백분위';
+      const p50=metricValue(r.p50,r.eligible,r.round),p70=metricValue(r.p70,r.eligible,r.round);
+      const metricStatus=r.eligible?'공개 · 참고용':r.flags.some(x=>x!=='성적 미공개/없음')?'원문 확인 필요':'지표 미공개/없음';
+      const showOriginal=r.reference&&r.score50!=null||r.reference&&r.score70!=null;
+      return `<article class="card">
+        <h3 class="card-title">${esc(r.univ)} · ${esc(r.unit||'모집단위 미표기')}</h3>
+        <p class="muted">${esc(r.campus)} · ${esc(r.roundDetail)} · ${esc(r.track)}</p>
+        <span class="badge">${esc(metricStatus)}</span>
+        <div class="kpi-row">
+          <div class="kpi-box"><span class="kpi-label">50% 컷<br>${label}</span><strong class="kpi-val">${p50}</strong></div>
+          <div class="kpi-box"><span class="kpi-label">70% 컷<br>${label}</span><strong class="kpi-val">${p70}</strong></div>
+          <div class="kpi-box"><span class="kpi-label">경쟁률</span><strong class="kpi-val">${formatValue(r.competition)}</strong></div>
+        </div>
+        <details class="opt-details"><summary>상세 결과·출처 펼치기</summary>
+          <p>최초 모집 ${formatValue(r.initial)}명 · 이월 ${formatValue(r.carryover)}명 · 최종 모집 ${formatValue(r.recruit)}명 · 충원 ${formatValue(r.fill)} ${esc(r.fillUnit||'')}</p>
+          ${showOriginal?`<p>대학별 환산점수 (원문 단위) 50%: ${formatValue(r.score50)} / 70%: ${formatValue(r.score70)}<br><small>대학·전형 간 점수 척도가 달라 직접 비교할 수 없어요.</small></p>`:''}
+          ${!r.eligible?`<p><strong>지표 비교 제외:</strong> ${esc(r.reason||r.flags.join(' · ')||'해당 지표 없음')}</p>`:''}
+          <p>${esc(r.year)}학년도 결과 · ${esc(index.source)} · 수집 ${esc(index.checked)}</p>
+          ${safeOfficialUrl(r.sourceUrl)?`<a href="${esc(safeOfficialUrl(r.sourceUrl))}" target="_blank" rel="noopener noreferrer">대입정보포털 공식 대학 원문 ↗</a>`:''}
+          <p class="muted">2028학년도에는 대학별 최신 기준이 적용됩니다. 이 값으로 합격 가능성을 단정하지 않습니다.</p>
+        </details>
+        <button class="btn" type="button" data-save-interest="${esc(r.id)}">관심대학 저장</button>
+      </article>`;
+    }).join('')||'<section class="card"><p class="muted">검색 결과가 없어요. 학과명이나 권역·전형 필터를 바꿔 보세요.</p></section>';
+    const byId=new Map(shown.map(r=>[r.id,r]));
+    listEl.querySelectorAll('[data-save-interest]').forEach(b=>b.addEventListener('click',async()=>{
+      const r=byId.get(b.dataset.saveInterest);if(!r)return;
+      if(typeof ctx.onSaveInterest==='function'){
+        try{const result=await ctx.onSaveInterest(makeInterestCandidate(r));showToast?.(result===false?'이미 저장했거나 저장할 수 없어요.':'관심대학에 저장했어요.');}catch{showToast?.('저장하지 못했어요. 다시 시도해 주세요.');}
+      } else showToast?.('관심대학 저장은 현재 준비 중이에요.');
+    }));
+    renderPager(totalRows);
   }
-
-  renderCutoffsListOnly();
+  function renderPager(n){
+    const count=Math.max(1,Math.ceil(n/PAGE_SIZE));
+    pager.innerHTML=n>PAGE_SIZE?`<button class="btn" type="button" data-page="-1" ${page===0?'disabled':''}>‹ 이전</button><span class="muted">${page+1} / ${count} 페이지</span><button class="btn" type="button" data-page="1" ${page+1>=count?'disabled':''}>다음 ›</button>`:'';
+    pager.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{page=Math.max(0,Math.min(count-1,page+Number(b.dataset.page)));if(mode==='campuses')displayRows();else void reload();statusEl.scrollIntoView?.({block:'nearest'})}));
+  }
+  root.querySelector('#cutoff-search').addEventListener('input',e=>{cutoffSearch=e.target.value;page=0;clearTimeout(debounce);if(mode==='campuses')displayRows();else {request++;rows=null;statusEl.textContent='검색 중…';listEl.innerHTML='';pager.innerHTML='';debounce=setTimeout(()=>void reload(),450)}});
+  if(mode==='campuses'){showCampusList();return;}
+  root.querySelector('#cutoff-campus').addEventListener('change',e=>{campusFilter=e.target.value;page=0;clearTimeout(debounce);void reload()});
+  root.querySelector('#cutoff-track').addEventListener('change',e=>{trackFilter=e.target.value;page=0;clearTimeout(debounce);void reload()});
+  root.querySelector('#cutoff-disclosed').addEventListener('change',e=>{disclosedFilter=e.target.value;page=0;clearTimeout(debounce);void reload()});
+  let request=0;
+  async function reload(){
+    const seq=++request;
+    rows=null;statusEl.textContent='선택한 권역의 실제 결과를 불러오는 중…';listEl.innerHTML='';pager.innerHTML='';
+    if(!alive())return;
+    try{
+      const data=await requestPrivatePage({round:resultRound,region:activeRegion,campus:campusFilter,track:trackFilter,disclosed:disclosedFilter,query:cutoffSearch.slice(0,120),page});
+      if(!alive()||seq!==request)return;
+      if(!Array.isArray(data.rows)||data.rows.length>PAGE_SIZE||!Number.isInteger(data.total)||!Number.isInteger(data.eligible)||data.page!==page)throw Error('자료 페이지 형식 확인 필요');
+      if(page>0&&page*PAGE_SIZE>=data.total){page=0;void reload();return;}
+      rows=data.rows;totalRows=data.total;eligibleRows=data.eligible;displayRows();
+    }catch(err){if(alive()&&seq===request){if(err.code==='reauth_required'){archiveIndex=null;archiveIndexRequest=null;statusEl.textContent='자료 접근 시간이 만료됐어요.';listEl.innerHTML='<button class="btn" type="button" id="cutoff-reauth">비밀번호 다시 확인</button>';listEl.querySelector('#cutoff-reauth').addEventListener('click',reopenPrivateLogin);return;}statusEl.textContent='입결 상세 자료를 불러오지 못했어요.';listEl.innerHTML='<button class="btn" type="button" id="cutoff-retry">다시 시도</button>';listEl.querySelector('#cutoff-retry').addEventListener('click',()=>void reload())}}
+  }
+  await reload();
 }

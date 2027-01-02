@@ -5,7 +5,7 @@
  * - 기본 접힘 아코디언 목록 ([제목 + 분류 + 즐겨찾기 별], 한 번에 하나만 펼침, 결과 1건 자동 펼침)
  * - 연관 용어 인라인 펼침 (현재 카드 안쪽 아래, ← 이전 용어 / 닫기 스택 지원)
  */
-import { getSettings, updateSettings } from '../storage.js?v=0.5.0';
+import { getSettings, updateSettings } from '../storage.js?v=0.6.0-menu1';
 
 const CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 

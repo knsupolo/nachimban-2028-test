@@ -12,13 +12,15 @@ const IS_TEST_ENV =
 export const CONFIG = Object.freeze({
   APP_ID: '2028-nachimban',
   APP_NAME: '2028 내 입시 나침반',
-  APP_VERSION: '0.5.2-guide1',
+  APP_VERSION: '0.6.0-menu1-class',
   SCHEMA_VERSION: 1,
   IS_TEST_ENV,
   KEY_PREFIX: IS_TEST_ENV ? 'dpa-test.' : 'dpa.',
   AUDIO_DB_NAME: IS_TEST_ENV ? 'dpa-test-audio' : 'dpa-audio',
-  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v15-guide1' : 'dpa-data-v15-guide1',
+  DATA_CACHE_NAME: IS_TEST_ENV ? 'dpa-test-data-v16-menu1-class' : 'dpa-data-v16-menu1-class',
   AUTH_ENDPOINT: 'https://script.google.com/macros/s/AKfycbzdHkgGWYxL-4h-DFzEQUKXD_hX7Ml2S7p5KNMZ51uhomL1EhJz-QZ5n0I11hq4iObA/exec',
+  // Separate data gateway; configured only after verification. No class key/secret in source.
+  DATA_GATEWAY: 'https://script.google.com/macros/s/AKfycbwpApJ_0hx_wGsCdEagZZhBCi-le-Y-nWL2GvAvcsYXInCxvGHE8fk_BVhamOWqJGgOZw/exec',
   AUTH_TTL_DAYS: 30,
   AUTH_MAX_FAILS: 5,
   AUTH_LOCK_MS: 60 * 1000,

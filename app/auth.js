@@ -8,10 +8,43 @@
  * - 오답 횟수/1분 잠금(failCount, lockUntil)은 우회 방지를 위해 localStorage(dpa.auth / dpa-test.auth)에 유지
  * - 서버 요청 시 Content-Type: text/plain 으로 보내 CORS 사전 요청을 피함
  */
-import { CONFIG } from './config.js?v=0.5.0';
-import { getAuthState, setAuthState } from './storage.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.6.0-menu1';
+import { getAuthState, setAuthState } from './storage.js?v=0.6.0-menu1';
 
 export const SESSION_AUTH_KEY = `${CONFIG.KEY_PREFIX}auth.session`;
+
+const CLASS_INVITE_KEY=`${CONFIG.KEY_PREFIX}class.invite`;
+const DATA_TOKEN_KEY=`${CONFIG.KEY_PREFIX}class.session`;
+let memoryInvite='',memoryToken='';
+function rememberInvite(){
+  if(typeof location==='undefined')return;
+  const match=location.hash.match(/^#invite=([A-Za-z0-9_-]{40,100})$/);
+  if(!match)return;
+  memoryInvite=match[1];
+  try{localStorage.setItem(CLASS_INVITE_KEY,memoryInvite)}catch{}
+  try{sessionStorage.removeItem(SESSION_AUTH_KEY);sessionStorage.removeItem(DATA_TOKEN_KEY)}catch{}
+  // Remove capability from visible address and browser history before any other navigation.
+  try{history.replaceState(history.state,'',location.pathname+location.search+'#home')}catch{}
+}
+rememberInvite();
+function getInvite(){try{return memoryInvite||localStorage.getItem(CLASS_INVITE_KEY)||''}catch{return memoryInvite}}
+function setDataToken(v){memoryToken=typeof v==='string'?v:'';try{if(memoryToken)sessionStorage.setItem(DATA_TOKEN_KEY,memoryToken);else sessionStorage.removeItem(DATA_TOKEN_KEY)}catch{}}
+function getDataToken(){try{return memoryToken||sessionStorage.getItem(DATA_TOKEN_KEY)||''}catch{return memoryToken}}
+export function getPrivateArchiveAvailability(){return !CONFIG.DATA_GATEWAY?'pending':!getInvite()?'invite_required':!getDataToken()?'reauth_required':'ready'}
+async function gateway(body){
+  if(!CONFIG.DATA_GATEWAY)throw Error('자료 서버 연결 준비 중');
+  const res=await fetch(CONFIG.DATA_GATEWAY,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},cache:'no-store',body:JSON.stringify(body),redirect:'follow'});
+  if(!res.ok)throw Error('자료 서버 연결 실패');return res.json();
+}
+async function requestPrivateData(action,query={}){
+  const status=getPrivateArchiveAvailability();if(status!=='ready'){const e=Error(status);e.code=status;throw e}
+  const res=await gateway({...query,action,token:getDataToken()});
+  if(res.ok!==true){const e=Error('자료 접근 확인 필요');e.code=res.error==='denied'||res.error==='expired'?'reauth_required':'unavailable';if(e.code==='reauth_required')setDataToken('');throw e}
+  return res;
+}
+export async function requestPrivateMetadata(){return (await requestPrivateData('metadata')).index;}
+export async function requestPrivatePage(query){return requestPrivateData('search',query);}
+export function reopenPrivateLogin(){clearSessionPass();setDataToken('');if(typeof location!=='undefined')location.reload()}
 
 function getSessionPass() {
   try {
@@ -41,6 +74,7 @@ function setSessionPass(pwVersion) {
 }
 
 function clearSessionPass() {
+  setDataToken('');
   try {
     if (typeof sessionStorage === 'undefined') return;
     sessionStorage.removeItem(SESSION_AUTH_KEY);
@@ -151,13 +185,17 @@ export async function verifyPassword(pw) {
   }
 
   try {
-    const res = await fetch(CONFIG.AUTH_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      cache: 'no-store',
-      body: JSON.stringify({ pw: trimmed })
-    });
-    const data = await res.json();
+    const invite=getInvite();
+    let data;
+    if(invite&&CONFIG.DATA_GATEWAY){
+      data=await gateway({action:'login',classKey:invite,pw:trimmed});
+      if(data.ok===true&&typeof data.token==='string')setDataToken(data.token);
+      else if(data.ok===true)throw Error('missing data token');
+      if(data.error==='busy'||data.error==='rate_limit'||data.error==='unavailable'||data.error==='not_configured')return {ok:false,message:'자료 접근 확인이 잠시 지연되고 있어요. 잠시 후 다시 시도해 주세요.'};
+    }else{
+      const res=await fetch(CONFIG.AUTH_ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},cache:'no-store',body:JSON.stringify({pw:trimmed})});
+      data=await res.json();
+    }
 
     if (data && data.ok === true) {
       const pwVersion = Number(data.pwVersion || 1);

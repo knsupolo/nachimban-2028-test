@@ -1,10 +1,10 @@
 {
   "app": "2028-nachimban",
-  "appVersion": "0.5.2-guide1",
+  "appVersion": "0.6.0-menu1-class",
   "schemaVersion": 1,
-  "dataVersion": 5,
+  "dataVersion": 6,
   "pwVersion": 1,
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "files": {
     "themes.json": {
       "version": 2,
@@ -57,9 +57,15 @@
       "sourceDate": "2026-12-31 수집본"
     },
     "pe_exam.json": {
-      "version": 1,
-      "updated": "2027-01-01",
-      "sourceDate": "2027학년도 시·도교육청 공고"
+      "version": 2,
+      "updated": "2027-01-02",
+      "sourceDate": "2027학년도 시·도교육청 공식 공고 및 2028 미확정 일정"
     }
+  },
+  "privateData": {
+    "year": 2026,
+    "rows": 43238,
+    "source": "한국대학교육협의회 대입정보포털",
+    "delivery": "학급 전용 인증 서버; 공개 파일 없음"
   }
 }
