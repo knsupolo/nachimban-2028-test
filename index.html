@@ -32,6 +32,7 @@
       body.auth-locked > :not(#auth-overlay):not(script) { display: none !important; }
     </style>
     <link rel="stylesheet" href="./app/theme.css?v=0.5.1" />
+    <link rel="stylesheet" href="./app/guidebook.css?v=0.5.2-guide1" />
   </head>
   <body class="auth-locked">
     <!-- 카톡/인앱 브라우저 외부 열기 안내 배너 -->
@@ -46,7 +47,10 @@
     <div class="app-shell">
       <header class="app-header">
         <h1 class="app-title">2028 내 입시 나침반</h1>
-        <button class="icon-btn" type="button" data-nav="settings" aria-label="설정 열기">⚙ 설정</button>
+        <div class="app-header-actions">
+          <button class="icon-btn" type="button" data-nav="guidebook" aria-label="가이드북 열기">가이드북</button>
+          <button class="icon-btn" type="button" data-nav="settings" aria-label="설정 열기">⚙ 설정</button>
+        </div>
       </header>
 
       <main id="view-root" class="main-content" aria-live="polite"></main>
@@ -165,6 +169,6 @@
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./app/core.js?v=0.5.1"></script>
+    <script type="module" src="./app/core.js?v=0.5.2-guide1"></script>
   </body>
 </html>
