@@ -8,8 +8,14 @@
 .tab-btn {position:relative;border:1px solid transparent;min-width:0;}
 .tab-btn:is([aria-current="page"],[data-active-parent="true"]) {background:var(--soft);border:2px solid var(--primary);color:var(--text);font-weight:900;box-shadow:0 2px 6px #17221614;}
 .tab-btn:is([aria-current="page"],[data-active-parent="true"])::after {content:"";width:22px;height:3px;background:var(--primary);border-radius:10px;position:absolute;bottom:1px;left:calc(50% - 11px);}
-.tab-btn:is([aria-current="page"],[data-active-parent="true"]) .tab-icon {transform:scale(1.11);filter:saturate(1.18);}
-@media(prefers-reduced-motion:reduce){.tab-btn:is([aria-current="page"],[data-active-parent="true"]) .tab-icon{transform:none;}}
+/* Keep the tab's icon in the normal paint layer. In iOS Safari a selected tab's
+   nested SVG can disappear when its wrapper is scaled and filtered. Highlight
+   the button, not the icon; use the same stable icon slot in both states. */
+.tab-btn .tab-icon {display:inline-flex;align-items:center;justify-content:center;flex:0 0 29px;width:29px;height:29px;min-height:29px;line-height:1;visibility:visible;opacity:1;transform:none;filter:none;}
+.tab-btn .tab-icon .character-icon {display:block;width:100%;height:100%;min-width:0;visibility:visible;opacity:1;transform:none;filter:none;}
+html[data-theme] .tab-btn:is(:active,.is-key-pressed) {scale:none !important;filter:none !important;box-shadow:inset 0 0 0 2px var(--primary);}
+.tab-btn:is([aria-current="page"],[data-active-parent="true"]) {padding-bottom:6px;}
+.tab-btn:is([aria-current="page"],[data-active-parent="true"]) .tab-icon {visibility:visible;opacity:1;transform:none;filter:none;}
 .guidebook {display:grid;gap:15px;min-width:0;}
 .gb-cover {display:flex;align-items:center;gap:13px;padding:18px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--hero-bg);color:var(--hero-text);min-height:142px;}
 .gb-cover>div {flex:1;min-width:0;}
