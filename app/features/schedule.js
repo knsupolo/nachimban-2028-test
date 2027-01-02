@@ -22,34 +22,53 @@ export function getNextMyEvent(events, todayStr) {
   return upcoming[0] || null;
 }
 
+// RFC 5545 TEXT escaping and UTF-8 line folding; preserve floating local times.
+function escapeIcsText(value) {
+  return String(value ?? '').replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
+}
+
+function foldIcsLine(line) {
+  const encoder = new TextEncoder();
+  let folded = '', bytes = 0;
+  for (const character of line) {
+    const size = encoder.encode(character).length;
+    if (bytes + size > 75) {
+      folded += '\r\n ';
+      bytes = 1;
+    }
+    folded += character;
+    bytes += size;
+  }
+  return folded;
+}
+
 export function buildIcsContent(ev) {
   const dateCompact = String(ev.date || '').replace(/-/g, '');
   const uid = `${ev.id || Date.now()}@nachimban-2028.local`;
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const summary = `${ev.univ || ''} ${ev.type || '일정'}`.trim();
-  const desc = String(ev.memo || '2028 내 입시 나침반에서 내보낸 일정').replace(/\n/g, '\\n');
-
+  const desc = String(ev.memo || '2028 내 입시 나침반에서 내보낸 일정');
   let dtStart = `DTSTART;VALUE=DATE:${dateCompact}`;
-  let dtEnd = `DTEND;VALUE=DATE:${dateCompact}`;
-  if (ev.time && /^\d{2}:\d{2}$/.test(ev.time)) {
+  let duration = 'DURATION:P1D';
+  if (ev.time && /^([01]\d|2[0-3]):[0-5]\d$/.test(ev.time)) {
     const [hh, mm] = ev.time.split(':');
     dtStart = `DTSTART:${dateCompact}T${hh}${mm}00`;
-    const endH = String((Number(hh) + 1) % 24).padStart(2, '0');
-    dtEnd = `DTEND:${dateCompact}T${endH}${mm}00`;
+    duration = 'DURATION:PT1H';
   }
-
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//2028-nachimban//KR',
     'BEGIN:VEVENT',
-    `UID:${uid}`,
+    `UID:${escapeIcsText(uid)}`,
+    `DTSTAMP:${stamp}`,
     dtStart,
-    dtEnd,
-    `SUMMARY:${summary}`,
-    `DESCRIPTION:${desc}`,
+    duration,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `DESCRIPTION:${escapeIcsText(desc)}`,
     'END:VEVENT',
     'END:VCALENDAR'
-  ].join('\r\n');
+  ].map(foldIcsLine).join('\r\n') + '\r\n';
 }
 
 function downloadIcs(ev) {
