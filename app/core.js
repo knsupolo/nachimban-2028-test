@@ -3,7 +3,7 @@
  * - 1·2·3단계 기능(내 성적·사전·일정·전형 한눈에·자가 진단·6장 카드·계열/전공·권역별 입결) 통합 라우팅
  * - v0.2.2 모든 개선 사항(테마 px 제거, 캐릭터명, 토스트 위치, 2단계 삭제 1초 지연, #settings 뒤로 가기) 유지
  */
-import { CONFIG } from './config.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.6.0-menu1';
 import {
   getSettings,
   updateSettings,
@@ -13,35 +13,34 @@ import {
   importBackupObject,
   clearAllStudentData,
   getAudioStats
-} from './storage.js?v=0.5.0';
+} from './storage.js?v=0.6.0-menu1';
 import {
   applyTheme,
   applyFontSize,
   getActiveThemeId,
   getThemeInfo,
   listThemes
-} from './theme.js?v=0.5.1-ui2';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.5.0';
-import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.5.0';
-import { renderDictView } from './features/dict.js?v=0.5.0';
-import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.5.1';
-import { renderGuideView } from './features/guide.js?v=0.5.0';
-import { renderQuizView } from './features/quiz.js?v=0.5.0';
-import { renderCardsView } from './features/cards.js?v=0.5.0';
-import { renderMajorsView } from './features/majors.js?v=0.5.0';
-import { renderCutoffsView } from './features/cutoffs.js?v=0.5.0';
-import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.5.1';
-import { renderPeView } from './features/pe.js?v=0.5.1';
-import { renderCharacterMenu, renderCharacterHero, isCharacterTheme, openCharacterShortcut, installStudentPageEnhancements, guideIcon } from './character-menu.js?v=0.5.2-guide1';
-import { renderGuidebook } from './guidebook.js?v=0.5.2-guide1';
+} from './theme.js?v=0.6.0-menu1';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.6.0-menu1';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.6.0-menu1';
+import { renderDictView } from './features/dict.js?v=0.6.0-menu1';
+import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.6.0-menu1';
+import { renderGuideView, setGuideTab } from './features/guide.js?v=0.6.0-menu1';
+import { renderQuizView } from './features/quiz.js?v=0.6.0-menu1';
+import { renderCardsView, addInterest } from './features/cards.js?v=0.6.0-menu1';
+import { renderMajorsView } from './features/majors.js?v=0.6.0-menu1';
+import { renderCutoffsView, setCutoffQuery } from './features/cutoffs.js?v=0.6.0-menu1';
+import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.6.0-menu1';
+import { renderPeView, setPeTab } from './features/pe.js?v=0.6.0-menu1';
+import { installStudentPageEnhancements, guideIcon } from './character-menu.js?v=0.6.0-menu1';
 
 let accessGranted = false;
 let renderGeneration = 0;
 
 const state = {
   route: 'home',
-  exploreSub: 'guide',   // 'guide' | 'majors' | 'cutoffs' | 'pe'
-  practiceSub: 'quiz',   // 'quiz' | 'cards' | 'interview'
+  exploreSub: 'overview',   // 'overview' | 'guide' | 'majors' | 'cutoffs' | 'pe'
+  practiceSub: 'cards',   // 'quiz' | 'cards' | 'interview'
   conversion: null,
   judgeSettings: CONFIG.DEFAULT_JUDGE,
   termsData: null,
@@ -113,6 +112,7 @@ function getFeatureCtx() {
     interviewData: state.interviewData,
     peData: state.peData,
     peExamData: state.peExamData,
+    onSaveInterest: addInterest,
     onGoCutoffs: () => {
       state.exploreSub = 'cutoffs';
       navigate('explore');
@@ -126,6 +126,7 @@ export function navigate(route, push = true) {
   if (!accessGranted) return;
   const valid = ['home', 'grades', 'explore', 'practice', 'dict', 'schedule', 'settings', 'guidebook'];
   const next = valid.includes(route) ? route : 'home';
+  const resetScroll = state.route !== next;
   if (next !== 'practice' || state.practiceSub !== 'interview') leaveInterviewView();
   state.route = next;
   if (location.hash !== `#${state.route}`) {
@@ -133,6 +134,7 @@ export function navigate(route, push = true) {
     else history.replaceState({ route: state.route }, '', `#${state.route}`);
   }
   updateTabHighlight();
+  if (resetScroll) window.scrollTo({top:0,behavior:'auto'});
   return renderCurrentRoute();
 }
 
@@ -141,7 +143,7 @@ function updateTabHighlight() {
     const active = btn.dataset.route === state.route;
     if (active) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
-    if (state.route === 'schedule' && btn.dataset.route === 'home') {
+    if (state.route === 'dict' && btn.dataset.route === 'explore') {
       btn.dataset.activeParent = 'true';
       btn.setAttribute('aria-current', 'location');
     } else delete btn.dataset.activeParent;
@@ -184,12 +186,7 @@ async function renderCurrentRoute() {
       await renderSettings(root, generation);
       break;
     case 'guidebook': {
-      const theme = await getThemeInfo(getActiveThemeId());
-      if (state.route !== 'guidebook' || generation !== renderGeneration) break;
-      renderGuidebook(root, {escapeHtml,icon:guideIcon,mascotPath:theme.characterPath,version:CONFIG.APP_VERSION,onOpen:(route,id)=>{
-        if (route==='home' || route==='settings' || route==='grades') return navigate(route);
-        return openCharacterShortcut(route,state,navigate);
-      }});
+      root.innerHTML = '<section class="card"><h2 class="card-title">사용 가이드</h2><p>새 메뉴 검수 완료 후 실제 사용 화면을 담은 PDF 가이드가 제공될 예정이에요.</p></section>';
       break;
     }
     default:
@@ -197,127 +194,87 @@ async function renderCurrentRoute() {
   }
 }
 
+function tileHtml(icon,title,sub,target,small=false){
+  return `<button type="button" class="b-menu-tile ${small?'b-menu-small':''} b-tile-${icon}" data-menu-target="${target}"><span class="b-menu-art">${guideIcon(icon)}</span><strong>${title}</strong>${sub?`<span class="b-menu-desc">${sub}</span>`:''}</button>`;
+}
+function goMenu(target) {
+  const [route,sub,sub2] = target.split(':');
+  if(route==='explore'){
+    state.exploreSub=sub||'overview';
+    if(sub==='pe') setPeTab(sub2||'univs');
+    if(sub==='guide' && sub2) setGuideTab(sub2);
+  }
+  if(route==='practice') state.practiceSub=sub||'cards';
+  return navigate(route);
+}
+function bindMenu(root) {
+  root.querySelectorAll('[data-menu-target]').forEach(btn=>btn.addEventListener('click',()=>goMenu(btn.dataset.menuTarget)));
+}
 async function renderHome(root, generation) {
   const theme = await getThemeInfo(getActiveThemeId());
   if (state.route !== 'home' || generation !== renderGeneration) return;
-  const profile = getStudentData('profile');
-  const grades = getStudentData('grades');
-  const myEvents = getStudentData('schedule');
   const dday = calcDday(CONFIG.CSAT_DATE);
-  const nextEv = getNextMyEvent(myEvents);
-  const overall = getOverallAvg(grades);
-
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const upcomingOfficial = (state.scheduleData?.items || [])
-    .filter((it) => it.startDate >= todayStr)
-    .slice(0, 3);
-
-  const character = isCharacterTheme(theme.id);
-  root.innerHTML = `
-    ${character ? renderCharacterHero(theme, dday, overall, escapeHtml) + renderCharacterMenu(theme.id) : `
-    <section class="hero-card" aria-label="수능 D-day">
-      <div class="hero-eyebrow">${escapeHtml(CONFIG.CSAT_LABEL)} · 2027.11.18.(목)</div>
-      <h2 class="hero-dday">${escapeHtml(dday)}</h2>
-      <div class="hero-meta">내 성적은 이 폰에만 저장돼요 · 입시 정보는 참고용이에요</div>
-    </section>
-
-    <section class="mascot-row" aria-label="캐릭터 안내">
-      <img src="${escapeHtml(theme.characterPath)}" alt="${escapeHtml(theme.characterName)} 캐릭터" />
-      <div>
-        <span class="mascot-name">${escapeHtml(theme.characterName)}</span>
-        <p class="mascot-speech">${escapeHtml(theme.greeting)}</p>
-      </div>
-    </section>
-    `}
-
-    <section class="card">
-      <div class="card-head">
-        <h3 class="card-title">다음 내 일정</h3>
-        <button class="chip-btn" type="button" data-go="schedule">일정 전체</button>
-      </div>
-      ${
-        nextEv
-          ? `<div class="preview-result">
-              <strong>${escapeHtml(calcDday(nextEv.date))} · ${escapeHtml(nextEv.univ)} ${escapeHtml(nextEv.type)}</strong>
-              <span class="muted">${escapeHtml(nextEv.date)}${nextEv.time ? ` ${escapeHtml(nextEv.time)}` : ''}</span>
-            </div>`
-          : `<p class="muted">아직 등록한 내 일정이 없어요. 지원 대학 면접·실기·발표일을 추가해 보세요.</p>`
-      }
-      <div class="divider-note">
-        <strong>다가오는 공식 일정</strong>
-        <ul style="margin:6px 0 0;padding-left:18px;">
-          ${upcomingOfficial
-            .map(
-              (it) =>
-                `<li>${escapeHtml(it.title)} (${escapeHtml(it.startDate)}${it.deadlineTime ? ` ${escapeHtml(it.deadlineTime)}` : ''})</li>`
-            )
-            .join('')}
-        </ul>
-      </div>
-    </section>
-
-    <section class="card">
-      <div class="card-head">
-        <h3 class="card-title">내 성적 요약</h3>
-        <span class="badge">${overall.value != null ? `평균 ${overall.value.toFixed(2)}` : '미입력'}</span>
-      </div>
-      <p class="muted">${overall.value != null ? '상세 내신·모의고사·수능최저 계산을 바로 열어 볼 수 있어요.' : '평균등급 하나만 넣어도 환산 범위와 판정을 체험할 수 있어요.'}</p>
-      <div class="btn-row">
-        <button class="btn btn-primary" type="button" data-go="grades">내 성적 열기</button>
-        <button class="btn" type="button" data-go="practice">수시 6장 · 진단</button>
-      </div>
-      <div class="card-foot">
-        체대 준비 모드: ${profile.isPe ? '켜짐 (실기 탭 표시)' : '꺼짐 (설정에서 켤 수 있어요)'}
-      </div>
-    </section>
-  `;
-
-  root.querySelectorAll('[data-go]').forEach((btn) => {
-    btn.addEventListener('click', () => navigate(btn.dataset.go));
-  });
-  root.querySelectorAll('[data-shortcut]').forEach((btn) => {
-    btn.addEventListener('click', () => openCharacterShortcut(btn.dataset.shortcut, state, navigate));
-  });
-}
-
-async function renderExplore(root) {
-  const tabsHtml = `
-    <div class="chip-row" role="tablist" aria-label="탐색 메뉴">
-      <button class="chip-btn ${state.exploreSub === 'guide' ? 'active' : ''}" type="button" data-ex="guide">전형 한눈에</button>
-      <button class="chip-btn ${state.exploreSub === 'majors' ? 'active' : ''}" type="button" data-ex="majors">계열·전공</button>
-      <button class="chip-btn ${state.exploreSub === 'cutoffs' ? 'active' : ''}" type="button" data-ex="cutoffs">대학별 입결</button>
-      <button class="chip-btn ${state.exploreSub === 'pe' ? 'active' : ''}" type="button" data-ex="pe">체대 바이블</button>
+  const next = getNextMyEvent(getStudentData('schedule'));
+  const avg=getOverallAvg(getStudentData('grades'));
+  const plans=getStudentData('plans');
+  const count=Array.isArray(plans?.interests)?plans.interests.length:0;
+  const summary=avg.value==null?'내신·모의고사 입력':`내신 평균 ${avg.value.toFixed(2)} · 5등급`;
+  root.innerHTML=`
+    <section class="b-home-hero" aria-label="수능 디데이"><div><span>2028학년도 수능 · 2027.11.18.</span><h2>${escapeHtml(dday)} <small>수능</small></h2><p>${escapeHtml(theme.greeting)}</p></div>
+    <img src="${escapeHtml(theme.characterPath)}" alt="${escapeHtml(theme.characterName)} 캐릭터"></section>
+    <h2 class="b-section-title">무엇을 할까?</h2>
+    <div class="b-main-grid" aria-label="주요 메뉴">
+      ${tileHtml('grades','내 성적',summary,'grades')}
+      ${tileHtml('cutoffs','대학 탐색','수시 · 정시 · 대학별 입결','explore:overview')}
+      ${tileHtml('cards','지원 계획',count?`관심 대학 ${count}곳 · 지원 카드`:'관심 대학 · 지원 카드','practice:cards')}
+      ${tileHtml('schedule','입시 일정','수능 · 원서접수 · 내 일정','schedule')}
     </div>
-  `;
-
-  root.innerHTML = `${tabsHtml}<div id="explore-body" class="list-stack"></div>`;
-  root.querySelectorAll('[data-ex]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.exploreSub = btn.dataset.ex;
-      renderExplore(root);
-    });
-  });
-
-  const body = root.querySelector('#explore-body');
-  const ctx = getFeatureCtx();
-  if (state.exploreSub === 'guide') {
-    renderGuideView(body, ctx);
-  } else if (state.exploreSub === 'majors') {
-    renderMajorsView(body, ctx);
-  } else if (state.exploreSub === 'cutoffs') {
-    await renderCutoffsView(body, ctx);
-  } else {
-    renderPeView(body, ctx);
-  }
+    <h2 class="b-section-title">더 알아보기</h2>
+    <div class="b-more-grid">
+      ${tileHtml('pe','체대 입시','','explore:pe:univs',true)}
+      ${tileHtml('interview','면접 연습','','practice:interview',true)}
+      ${tileHtml('dict','입시 사전','','dict',true)}
+      ${tileHtml('quiz','자가 진단','','practice:quiz',true)}
+    </div>
+    <section class="card b-today"><div class="card-head"><h3 class="card-title">오늘 할 일</h3><button class="chip-btn" data-menu-target="${next?'schedule':'grades'}" type="button">${next?'내 일정 확인':'성적 확인'} ›</button></div>
+    <p>${next?escapeHtml(`${calcDday(next.date)} · ${next.univ || ''} ${next.type || ''} (${next.date})`):'최근 성적이나 관심 대학을 확인해 보세요.'}</p></section>
+    <p class="character-privacy">개인 기록은 내 기기에 저장 · 입시 정보는 참고용</p>`;
+  bindMenu(root);
 }
-
+async function renderExplore(root) {
+  const tabs=[['overview','빠른 탐색'],['guide','전형 안내'],['cutoffs','입결 검색'],['majors','계열·전공'],['pe','체대 입시']];
+  root.innerHTML=`
+    <div class="chip-row b-explore-tabs" role="tablist" aria-label="대학 탐색 메뉴">${tabs.map(([key,label])=>`<button role="tab" aria-selected="${state.exploreSub===key}" class="chip-btn ${state.exploreSub===key?'active':''}" type="button" data-ex="${key}">${label}</button>`).join('')}</div>
+    <div id="explore-body" class="list-stack"></div>`;
+  root.querySelectorAll('[data-ex]').forEach(btn=>btn.addEventListener('click',()=>{state.exploreSub=btn.dataset.ex; if(state.exploreSub==='pe')setPeTab('univs'); renderExplore(root);}));
+  const body=root.querySelector('#explore-body'),ctx=getFeatureCtx();
+  if(state.exploreSub==='overview'){
+    const plans=getStudentData('plans');
+    const interests=Array.isArray(plans?.interests)?plans.interests:[];
+    body.innerHTML=`<section class="b-explore-heading"><h2>대학 탐색</h2><p>2026 실제 입결과 2028 전형을 따로 확인해요.</p></section>
+      <form id="quick-school-search" class="b-search" role="search"><label class="sr-only" for="quick-school-query">대학명 또는 학과</label><span aria-hidden="true">${guideIcon('search')}</span><input id="quick-school-query" placeholder="대학명 또는 학과 검색" autocomplete="off"><button class="btn btn-primary" type="submit">검색</button></form>
+      <div class="b-round-row" aria-label="전형 안내 바로가기"><button data-menu-target="explore:guide:susi" class="btn" type="button">수시 안내</button><button data-menu-target="explore:guide:jeongsi" class="btn" type="button">정시 안내</button></div>
+      <h2 class="b-section-title">빠른 탐색</h2><div class="b-main-grid b-explore-grid">
+        ${tileHtml('guide','전형 안내','2028 전형','explore:guide:overview')}
+        ${tileHtml('cutoffs','입결 검색','2026 실제 결과','explore:cutoffs')}
+        ${tileHtml('pe','체대 입시','실기 · 배점','explore:pe:univs')}
+        ${tileHtml('major','임용 안내','진로 참고','explore:pe:exam')}
+      </div>
+      <section class="card b-today"><div class="card-head"><h3 class="card-title">관심 대학</h3><button class="chip-btn" data-menu-target="practice:cards" type="button">지원 계획 ›</button></div><p>${interests.length?`저장한 관심 대학 ${interests.length}곳이 있어요.`:'입결을 찾아보고 관심 대학을 저장하세요.'}</p></section>`;
+    bindMenu(body);
+    body.querySelector('#quick-school-search').addEventListener('submit',e=>{e.preventDefault();setCutoffQuery(body.querySelector('#quick-school-query').value);goMenu('explore:cutoffs');});
+  } else if(state.exploreSub==='guide')renderGuideView(body,ctx);
+  else if(state.exploreSub==='majors')renderMajorsView(body,ctx);
+  else if(state.exploreSub==='cutoffs')await renderCutoffsView(body,ctx);
+  else renderPeView(body,ctx);
+}
 function renderPractice(root) {
   if (state.practiceSub === 'interview' && isInterviewViewActive(root.querySelector('#practice-body'))) return;
   if (state.practiceSub !== 'interview') leaveInterviewView();
   const tabsHtml = `
-    <div class="chip-row" role="tablist" aria-label="연습 메뉴">
+    <div class="chip-row" role="tablist" aria-label="지원 계획 메뉴">
       <button class="chip-btn ${state.practiceSub === 'quiz' ? 'active' : ''}" type="button" data-pr="quiz">자가 진단</button>
-      <button class="chip-btn ${state.practiceSub === 'cards' ? 'active' : ''}" type="button" data-pr="cards">수시 6장 카드</button>
+      <button class="chip-btn ${state.practiceSub === 'cards' ? 'active' : ''}" type="button" data-pr="cards">지원 계획</button>
       <button class="chip-btn ${state.practiceSub === 'interview' ? 'active' : ''}" type="button" data-pr="interview">면접 연습</button>
     </div>
   `;
@@ -655,9 +612,14 @@ function setupButtonFeedback() {
 
 function setupStaticBindings() {
   setupButtonFeedback();
+  const topBtn=document.getElementById('back-to-top');
+  const onScroll=()=>{if(topBtn)topBtn.classList.toggle('hidden',window.scrollY<520);};
+  window.addEventListener('scroll',onScroll,{passive:true});
+  topBtn?.addEventListener('click',()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+  onScroll();
   installStudentPageEnhancements(document.getElementById('view-root'), () => state);
   document.querySelectorAll('[data-nav]').forEach((el) => {
-    el.addEventListener('click', () => navigate(el.dataset.nav));
+    el.addEventListener('click', () => { if(el.dataset.nav==='explore')state.exploreSub='overview'; if(el.dataset.nav==='practice' && state.route!=='practice') state.practiceSub='cards'; navigate(el.dataset.nav); });
   });
 
   if (detectInAppBrowser()) {
@@ -827,7 +789,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.5.2-guide1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.6.0-menu1').catch(() => {});
   }
 }
 

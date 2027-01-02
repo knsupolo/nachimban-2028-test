@@ -8,8 +8,8 @@
  * - 오답 횟수/1분 잠금(failCount, lockUntil)은 우회 방지를 위해 localStorage(dpa.auth / dpa-test.auth)에 유지
  * - 서버 요청 시 Content-Type: text/plain 으로 보내 CORS 사전 요청을 피함
  */
-import { CONFIG } from './config.js?v=0.5.0';
-import { getAuthState, setAuthState } from './storage.js?v=0.5.0';
+import { CONFIG } from './config.js?v=0.6.0-menu1';
+import { getAuthState, setAuthState } from './storage.js?v=0.6.0-menu1';
 
 export const SESSION_AUTH_KEY = `${CONFIG.KEY_PREFIX}auth.session`;
 

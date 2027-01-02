@@ -49,7 +49,7 @@ export function renderCharacterHero(theme,dday,overall,escapeHtml) {
 }
 
 /* Secondary pages: actual navigation labels remain editable and clickable; icons are decorative. */
-import { renderPracticalStandards } from './pe-standards.js?v=0.5.1-ui2';
+import { renderPracticalStandards } from './pe-standards.js?v=0.6.0-menu1';
 const shadeIcon=(inside)=>makeIcon(inside);
 Object.assign(icons,{
  home:shadeIcon('<path d="M7 28 36 5l29 23v30H7z" fill="#b5d5fc"/><path d="M28 58V36h16v22" fill="#fff"/><path d="m5 29 31-24 31 24" fill="none" stroke-width="5"/>'),
@@ -69,14 +69,14 @@ Object.assign(icons,{
 const ROUTES={
  home:['홈','나침이와 오늘의 입시 준비','home'],
  grades:['내 성적','내신과 모의고사 성적을 기록해요.','grades'],
- explore:['탐색','대학·전형·체대 입시를 찾아봐요.','guide'],
- practice:['연습','수시 6장과 자가 진단, 면접을 준비해요.','interview'],
+ explore:['대학 탐색','대학·전형·체대 입시를 찾아봐요.','cutoffs'],
+ practice:['지원 계획','관심 대학, 수시·정시 지원과 면접을 준비해요.','cards'],
  dict:['입시 사전','궁금한 입시 용어를 찾아봐요.','dict'],
  schedule:['입시 일정','내 일정과 공식 대입 일정을 확인해요.','schedule'],
  settings:['설정','나만의 화면과 기록을 관리해요.','settings']
 };
 const SUB_ICONS={
- 'data-ex':{guide:'guide',majors:'major',cutoffs:'cutoffs',pe:'pe'},
+ 'data-ex':{overview:'search',guide:'guide',majors:'major',cutoffs:'cutoffs',pe:'pe'},
  'data-pr':{quiz:'quiz',cards:'cards',interview:'interview'},
  'data-sub':{naesin:'grades',mock:'grades',pe:'pe'},
  'data-petab':{univs:'cutoffs',guides:'pe',records:'grades',exam:'exam'},
@@ -143,7 +143,7 @@ export function installStudentPageEnhancements(root,getView){
     return;
   }
   let banner=root.querySelector(':scope > .character-page-banner');
-  if(route==='home'){if(banner)banner.remove();}
+  if(route==='home'||(route==='explore'&&sub==='overview')){if(banner)banner.remove();}
   else {
    const info=ROUTES[route]||ROUTES.explore;
    const pageKey=route==='explore'&&sub==='pe'?'pe':route;
