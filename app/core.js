@@ -21,17 +21,17 @@ import {
   getThemeInfo,
   listThemes
 } from './theme.js?v=0.6.0-menu1';
-import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.6.0-menu1';
-import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.6.0-menu1';
+import { checkAccess, verifyPassword, isAuthConfigured } from './auth.js?v=0.6.0-guide4';
+import { renderGradesView, getOverallAvg } from './features/grades.js?v=0.6.0-guide4';
 import { renderDictView } from './features/dict.js?v=0.6.0-menu1';
 import { renderScheduleView, getNextMyEvent } from './features/schedule.js?v=0.6.0-menu1';
 import { renderGuideView, setGuideTab } from './features/guide.js?v=0.6.0-menu1';
 import { renderQuizView } from './features/quiz.js?v=0.6.0-menu1';
-import { renderCardsView, addInterest } from './features/cards.js?v=0.6.0-menu1';
+import { renderCardsView, addInterest } from './features/cards.js?v=0.6.0-guide4';
 import { renderMajorsView } from './features/majors.js?v=0.6.0-menu1';
-import { renderCutoffsView, setCutoffQuery } from './features/cutoffs.js?v=0.6.0-menu1';
+import { renderCutoffsView, setCutoffQuery } from './features/cutoffs.js?v=0.6.0-guide4';
 import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.6.0-menu1';
-import { renderPeView, setPeTab } from './features/pe.js?v=0.6.0-menu1';
+import { renderPeView, setPeTab } from './features/pe.js?v=0.6.0-guide4';
 import { bindGuideAnchor, renderPdfGuide } from './guidebook.js?v=0.6.0-guide3';
 import { installStudentPageEnhancements, guideIcon } from './character-menu.js?v=0.6.0-menu1';
 
@@ -115,7 +115,8 @@ function getFeatureCtx() {
     peData: state.peData,
     peExamData: state.peExamData,
     onSaveInterest: addInterest,
-    onGoCutoffs: () => {
+    onGoCutoffs: (query, filters) => {
+      if (query !== undefined) setCutoffQuery(query, filters);
       state.exploreSub = 'cutoffs';
       navigate('explore');
     }
@@ -220,7 +221,7 @@ async function renderHome(root, generation) {
   const avg=getOverallAvg(getStudentData('grades'));
   const plans=getStudentData('plans');
   const count=Array.isArray(plans?.interests)?plans.interests.length:0;
-  const summary=avg.value==null?'내신·모의고사 입력':`내신 평균 ${avg.value.toFixed(2)} · 5등급`;
+  const summary=avg.source==='mixed'?'간편·상세 내신 분석':avg.value==null?'내신·모의고사 입력':`내신 평균 ${avg.value.toFixed(2)} · 5등급`;
   root.innerHTML=`
     <section class="b-home-hero" aria-label="수능 디데이"><div><span>2028학년도 수능 · 2027.11.18.</span><h2>${escapeHtml(dday)} <small>수능</small></h2><p>${escapeHtml(theme.greeting)}</p></div>
     <img src="${escapeHtml(theme.characterPath)}" alt="${escapeHtml(theme.characterName)} 캐릭터"></section>
@@ -799,7 +800,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.6.0-guide3').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.6.0-guide4').catch(() => {});
   }
 }
 
