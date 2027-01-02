@@ -32,7 +32,7 @@ import { renderMajorsView } from './features/majors.js?v=0.6.0-menu1';
 import { renderCutoffsView, setCutoffQuery } from './features/cutoffs.js?v=0.6.0-menu1';
 import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.6.0-menu1';
 import { renderPeView, setPeTab } from './features/pe.js?v=0.6.0-menu1';
-import { bindGuideAnchor, renderPdfGuide } from './guidebook.js?v=0.6.0-guide2';
+import { bindGuideAnchor, renderPdfGuide } from './guidebook.js?v=0.6.0-guide3';
 import { installStudentPageEnhancements, guideIcon } from './character-menu.js?v=0.6.0-menu1';
 
 let accessGranted = false;
@@ -799,7 +799,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.6.0-guide2').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.6.0-guide3').catch(() => {});
   }
 }
 
