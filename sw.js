@@ -2,14 +2,14 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v18-menu1-class-navfix / 검수판 dpa-test-data-v18-menu1-class-navfix)만 관리하며 학생 기록과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v19-menu1-class-guide1 / 검수판 dpa-test-data-v19-menu1-class-guide1)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  * - 권역별 입결(cutoffs/*.json)은 사용자가 탭을 열 때 지연 로딩·캐시
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
 const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
 const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
-const CACHE_NAME = `${CACHE_PREFIX}v18-menu1-class-navfix`;
+const CACHE_NAME = `${CACHE_PREFIX}v19-menu1-class-guide1`;
 
 const APP_SHELL = [
   './',
@@ -20,10 +20,10 @@ const APP_SHELL = [
   './icon-512.png',
   './favicon-48.png',
   './app/config.js?v=0.6.0-menu1',
-  './app/core.js?v=0.6.0-menu1',
+  './app/core.js?v=0.6.0-guide1',
   './app/theme.css?v=0.6.0-menu1-zoomfix',
-  './app/guidebook.css?v=0.6.0-menu1-navfix',
-  './app/guidebook.js?v=0.6.0-menu1',
+  './app/guidebook.css?v=0.6.0-guide1',
+  './app/guidebook.js?v=0.6.0-guide1',
   './app/theme.js?v=0.6.0-menu1',
   './app/character-menu.js?v=0.6.0-menu1',
   './app/pe-standards.js?v=0.6.0-menu1',
@@ -107,6 +107,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(req));
     return;
   }
+
+  // PDFs open in the native browser viewer, including byte-range requests.
+  // Do not pre-download every theme into app shell or cache partial PDF responses.
+  if (url.pathname.endsWith('.pdf')) return;
 
   // 동일 출처 정적/공용 데이터: stale-while-revalidate
   event.respondWith(
