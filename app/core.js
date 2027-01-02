@@ -32,10 +32,11 @@ import { renderMajorsView } from './features/majors.js?v=0.6.0-menu1';
 import { renderCutoffsView, setCutoffQuery } from './features/cutoffs.js?v=0.6.0-menu1';
 import { renderInterviewView, isInterviewAudioBusy, isInterviewViewActive, leaveInterviewView } from './features/interview.js?v=0.6.0-menu1';
 import { renderPeView, setPeTab } from './features/pe.js?v=0.6.0-menu1';
-import { guidePdfFor, renderPdfGuide } from './guidebook.js?v=0.6.0-guide1';
+import { bindGuideAnchor, renderPdfGuide } from './guidebook.js?v=0.6.0-guide2';
 import { installStudentPageEnhancements, guideIcon } from './character-menu.js?v=0.6.0-menu1';
 
 let accessGranted = false;
+let syncGuideAnchor = () => {};
 let renderGeneration = 0;
 
 const state = {
@@ -391,6 +392,7 @@ async function renderSettings(root, generation) {
       const nextTheme = btn.dataset.themeId;
       await applyTheme(nextTheme, true);
       syncAuthCoverTheme(nextTheme);
+      syncGuideAnchor();
       showToast('테마를 바꿨어요. 내 기록은 그대로예요.');
       if (state.route === 'settings' && generation === renderGeneration) await renderCurrentRoute();
     });
@@ -428,6 +430,7 @@ async function renderSettings(root, generation) {
       const json = JSON.parse(text);
       const restored = importBackupObject(json);
       if (restored.settings?.theme) await applyTheme(restored.settings.theme, false);
+      syncGuideAnchor();
       if (restored.settings?.fontSize) applyFontSize(restored.settings.fontSize, false);
       showToast('백업과 테마를 복원했어요.');
       if (state.route === 'settings' && generation === renderGeneration) await renderCurrentRoute();
@@ -528,7 +531,7 @@ function openDeleteModal() {
 let clickContext = null;
 let clickBuffer = null;
 let lastClickAt = -Infinity;
-const PRESS_TARGET = 'button, summary, [role="button"]';
+const PRESS_TARGET = 'button, summary, [role="button"], [data-guide-pdf]';
 
 function canClickSound() {
   return getSettings().clickSound !== false &&
@@ -613,6 +616,7 @@ function setupButtonFeedback() {
 
 function setupStaticBindings() {
   setupButtonFeedback();
+  syncGuideAnchor = bindGuideAnchor(document.querySelector('[data-guide-pdf]'), getActiveThemeId, () => accessGranted);
   const topBtn=document.getElementById('back-to-top');
   const onScroll=()=>{if(topBtn)topBtn.classList.toggle('hidden',window.scrollY<520);};
   window.addEventListener('scroll',onScroll,{passive:true});
@@ -622,14 +626,6 @@ function setupStaticBindings() {
   document.querySelectorAll('[data-nav]').forEach((el) => {
     el.addEventListener('click', () => {
       if (!accessGranted) return;
-      if (el.dataset.nav==='guidebook') {
-        // Native full-screen viewer triggered synchronously by the user's touch.
-        // Keep the app route and a visible fallback link if a popup is blocked.
-        const guide=guidePdfFor(getActiveThemeId());
-        try { window.open(guide.url, '_blank', 'noopener,noreferrer'); } catch {}
-        navigate('guidebook');
-        return;
-      }
       if(el.dataset.nav==='explore')state.exploreSub='overview';
       if(el.dataset.nav==='practice' && state.route!=='practice') state.practiceSub='cards';
       navigate(el.dataset.nav);
@@ -803,7 +799,7 @@ async function init() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=0.6.0-guide1').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=0.6.0-guide2').catch(() => {});
   }
 }
 
