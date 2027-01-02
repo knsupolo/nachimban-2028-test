@@ -23,6 +23,7 @@ const MENU = [
  ['quiz','자가 진단','#ECE0FA','practice','quiz']
 ];
 const byId = new Map(MENU.map((item) => [item[0],item]));
+export function guideIcon(id) { return icons[id] || icons.guide; }
 export function isCharacterTheme(id) { return /^char-[abcd]$/.test(id); }
 export function openCharacterShortcut(id,state,navigate) {
  const item=byId.get(id); if (!item) return;
@@ -135,6 +136,7 @@ export function installStudentPageEnhancements(root,getView){
     peBody.insertAdjacentHTML('afterbegin',renderPracticalStandards());
   }
   applyTabArt(character);
+  if(route==='guidebook'){root.querySelector(':scope > .character-page-banner')?.remove();return;}
   if(!character){
     root.querySelectorAll('.page-illustration,.character-page-banner').forEach(el=>el.remove());
     root.querySelectorAll('[data-page-art]').forEach(el=>delete el.dataset.pageArt);
