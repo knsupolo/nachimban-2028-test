@@ -12,7 +12,7 @@ const IS_TEST_ENV =
 export const CONFIG = Object.freeze({
   APP_ID: '2028-nachimban',
   APP_NAME: '2028 내 입시 나침반',
-  APP_VERSION: '0.6.0-menu1-class-guide3',
+  APP_VERSION: '0.6.0-menu1-class-guide4',
   SCHEMA_VERSION: 1,
   IS_TEST_ENV,
   KEY_PREFIX: IS_TEST_ENV ? 'dpa-test.' : 'dpa.',
