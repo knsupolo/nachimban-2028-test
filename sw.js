@@ -2,14 +2,14 @@
  * 2028 내 입시 나침반 — 서비스 워커 (sw.js)
  *
  * 핵심 규칙:
- * - 공용 데이터 캐시(dpa-data-v16-menu1 / 검수판 dpa-test-data-v16-menu1)만 관리하며 학생 기록과 완전히 분리
+ * - 공용 데이터 캐시(dpa-data-v16-menu1-class / 검수판 dpa-test-data-v16-menu1-class)만 관리하며 학생 기록과 완전히 분리
  * - script.google.com / script.googleusercontent.com 요청은 반드시 network-only (절대 캐시 금지!)
  * - 권역별 입결(cutoffs/*.json)은 사용자가 탭을 열 때 지연 로딩·캐시
  */
 const SCOPE_PATH = (self.registration && self.registration.scope) || self.location.pathname || '';
 const IS_TEST_SW = /-test(\/|$)/.test(SCOPE_PATH);
 const CACHE_PREFIX = IS_TEST_SW ? 'dpa-test-data-' : 'dpa-data-';
-const CACHE_NAME = `${CACHE_PREFIX}v16-menu1`;
+const CACHE_NAME = `${CACHE_PREFIX}v16-menu1-class`;
 
 const APP_SHELL = [
   './',
@@ -53,7 +53,6 @@ const APP_SHELL = [
   './data/pe.json',
   './data/pe_exam.json',
   './data/admissions/index.json',
-  './data/results-2026/index.json?v=2026-r1',
   './assets/characters/stopi.svg',
   './assets/characters/nachimi.svg',
   './assets/characters/byeori.svg',
