@@ -148,7 +148,7 @@ input,
 select,
 textarea {
   font-family: inherit;
-  font-size: max(16px, 1rem) !important;
+  font-size: max(18px, 1rem) !important;
   color: inherit;
 }
 
@@ -1127,7 +1127,7 @@ body.auth-locked .inapp-banner {
   border-radius: 12px;
   padding: 0 16px;
   text-align: center;
-  font-size: max(16px, 1rem) !important;
+  font-size: max(18px, 1rem) !important;
   font-weight: 700;
   letter-spacing: 0.25em;
 }
@@ -1707,3 +1707,9 @@ html[data-theme] :is(button, summary, [role="button"]):not(:disabled):not([aria-
 body.auth-locked .back-to-top {display:none!important}
 @media (min-width:600px) {.b-menu-tile{min-height:142px;} .b-menu-art{width:76px;height:70px;}}
 @media (max-width:340px) {.b-menu-art{width:50px;height:46px;} .b-home-hero img{width:72px;height:75px;} .b-menu-small strong{font-size:.65rem;} }
+
+/* iPhone keyboard focus: retain readable field size on every theme and font setting. */
+input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable=true] {
+  font-size: max(18px, 1rem) !important;
+  -webkit-text-size-adjust: 100%;
+}
