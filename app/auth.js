@@ -28,6 +28,28 @@ function rememberInvite(){
 }
 rememberInvite();
 function getInvite(){try{return memoryInvite||localStorage.getItem(CLASS_INVITE_KEY)||''}catch{return memoryInvite}}
+// Accept a teacher-shared link only for this exact app environment.
+// Never open the pasted URL, print its fragment, or add it to student backups.
+export function registerClassInviteLink(value){
+  let url;
+  try{url=new URL(String(value??'').trim())}catch{throw Error('선생님이 공유한 학급 전용 링크 전체를 붙여 넣어 주세요.')}
+  const expectedPath=CONFIG.IS_TEST_ENV?'/nachimban-2028-test/':'/nachimban-2028/';
+  const match=url.hash.match(/^#invite=([A-Za-z0-9_-]{40,100})$/);
+  if(typeof location==='undefined'||url.protocol!=='https:'||url.origin!==location.origin||url.username||url.password||url.pathname!==expectedPath||!match)
+    throw Error('현재 앱에 맞는 학급 전용 링크인지 확인해 주세요.');
+  // Reloading into PIN confirmation requires persistence; a memory-only value is not enough.
+  const key=match[1];
+  try{
+    localStorage.setItem(CLASS_INVITE_KEY,key);
+    if(localStorage.getItem(CLASS_INVITE_KEY)!==key)throw Error('storage unavailable');
+  }catch{
+    throw Error('이 앱에 학급 링크를 저장하지 못했어요. 기존 기록을 삭제하지 말고 Safari의 학급 전용 링크로 열어 주세요.');
+  }
+  memoryInvite=key;
+  clearSessionPass(); // never reuse a data token from another capability.
+  return true;
+}
+
 function setDataToken(v){memoryToken=typeof v==='string'?v:'';try{if(memoryToken)sessionStorage.setItem(DATA_TOKEN_KEY,memoryToken);else sessionStorage.removeItem(DATA_TOKEN_KEY)}catch{}}
 function getDataToken(){try{return memoryToken||sessionStorage.getItem(DATA_TOKEN_KEY)||''}catch{return memoryToken}}
 export function getPrivateArchiveAvailability(){return !CONFIG.DATA_GATEWAY?'pending':!getInvite()?'invite_required':!getDataToken()?'reauth_required':'ready'}
