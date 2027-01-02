@@ -78,3 +78,5 @@
  :is([data-theme="char-b"],[data-theme="track"]) .gb-steps {grid-template-columns:1fr;}
 }
 @media(min-width:580px){.gb-chapters{grid-template-columns:repeat(3,minmax(0,1fr));}.gb-toc{grid-template-columns:1fr 1fr;}}
+
+.gb-breadcrumb{margin:0 0 3px;padding:0 2px;color:var(--muted);font-size:.84rem;font-weight:700;}
