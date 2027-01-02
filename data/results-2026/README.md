@@ -1,3 +1,3 @@
-# 2026 admissions results
+# 2026학년도 입결 자료
 
-Public aggregate admissions results from the 2026 year, kept separate from 2028 admissions rules. See index.json for source and coverage.
+입결 원본 자료는 공개 저장소에 포함하지 않습니다. 학급 전용 인증 후 검색 결과를 페이지별로 제공합니다. 출처: 한국대학교육협의회 대입정보포털.
